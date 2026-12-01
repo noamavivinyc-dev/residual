@@ -25,7 +25,7 @@ Open **http://127.0.0.1:8765**. Python 3.10+ is required. Plain `python3 server.
 4. Inspect matched creative variants, the primary outcome and the preregistered target of 294 participants per arm at the default baseline/lift. Adjust the assumptions and recalculate.
 5. Copy the Flashpoint brief to an authenticated MCP client, or export the plan and MCP request. Direct creation is available only after connection setup. No draft is sent automatically.
 6. Under **Close the loop**, use the clearly labeled rehearsal counts or import a results JSON file. Download the template for its format. Update the decision; simulation never yields a real demand conclusion.
-7. Export the complete research and decision, or prepare the next live research brief. Reopen the discovery from the sidebar after reloading or restarting the server.
+7. Export the complete research JSON or **Export decision brief** for a source-linked Markdown memo with experiment, provenance and uncertainty. Prepare the next live research brief when ready. Reopen the discovery from the sidebar after reloading or restarting the server.
 
 Research, experiment plans, provenance, decisions and provider receipts are stored locally in `data/workspace.sqlite3`. Credentials are held in `.env` or the launch shell and are never sent to the browser, stored in that database, or included in exports. Back up `data/` for your work history. Exports provide portable individual records.
 
@@ -71,6 +71,7 @@ The direct adapter was checked against installed MCP SDK 1.30.0 and tested with 
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python benchmark.py
 node --check static/app.js
+node --test tests/test_brief.cjs
 .venv/bin/python scripts/verify_readiness.py --probe
 ```
 
@@ -92,4 +93,4 @@ The six-read replay explores three conceptual domains versus one for the direct-
 
 The outcome is survey concept opt-in, not actual purchase conversion. Imported human counts are manually reported and need external data/design review. Synthetic and simulated results remain rehearsals. The default normal-approximation sample target tests the specified lift against zero at two-sided alpha .05 and 80% power; it does not demonstrate that the true lift exceeds the minimum worthwhile effect.
 
-This local server has no public authentication, multiuser isolation or deployment quotas. Keep it on localhost. No public deployment or submission has been made. The exact event rules, deadline and eligibility still need the actual organizer link; no December dates are assumed.
+This local server has no public authentication, multiuser isolation or deployment quotas. Keep it on localhost. No public deployment or submission has been made. The organizer materials establish December 1–3 and three-minute pitches on December 3, 5–6 p.m. Eastern. Full judging rules, eligibility and the exact submission cutoff still need confirmation; see `docs/EVENT-BRIEF.md`.

@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
         if path=='/': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
-        if path.startswith('/assets/') or path in ('/app.js','/style.css'):
+        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/style.css'):
             file=(ROOT/'static'/path.lstrip('/')).resolve()
             if (ROOT/'static').resolve() in file.parents and file.is_file():
                 return self.reply(file.read_bytes(),kind=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')

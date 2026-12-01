@@ -1,35 +1,45 @@
-# Sideways — judge demo and pitch
+# Sideways — three-minute competition demo
+
+Event flyer: Thursday, December 3, 5–6 p.m. Eastern, three-minute pitches. This is the ceremony window; the submission cutoff and full rules still need confirmation. See `docs/EVENT-BRIEF.md`.
 
 ## One sentence
-An AI market researcher that discovers a creative opportunity by looking outside the obvious category, actively tries to disprove it, and turns the surviving hypothesis into a real experiment.
 
-## 90-second pitch
-**0–15s — Problem:** Creative teams are drowning in AI-generated market reports. Search systems optimize for relevance; they tend to look where everyone else looks. A report that sounds convincing is not evidence that somebody wants the product.
+Sideways finds an overlooked creative hypothesis, challenges it, and uses Flashpoint to gather the human evidence needed for the next decision.
 
-**15–35s — Demonstration:** Ask Sideways how an independent vintage seller can reduce uncertainty at purchase. With the same six source reads as a direct-relevance strategy, our curated example explores aviation asset records and measurement standards. It finds an idea the baseline misses: a fit record that can travel with a garment through multiple resales. The trail is a trace of decisions, not decorative AI reasoning.
+## Script and screen sequence
 
-**35–50s — Kill the bad idea:** Digital product passports already exist in fashion. Sideways surfaces the prior art instead of calling it an invention. The narrower hypothesis is that standardized, seller-verified fit information improves the value of a resale listing enough to justify the extra work. That is untested.
+**0:00–0:25 — A specific decision.** “A vintage seller needs to choose which listing experience to test. A fluent AI report cannot tell them what a buyer will actually do. Sideways makes the uncertainty explicit and designs the next evidence-generating action.” Show the question and the research mode. State whether this is a live run or the authored replay.
 
-**50–75s — Validation:** Open the experiment designer. The agent creates matched creative variants, a prespecified metric, a sample-size target and an explicit decision rule. Send the unpublished instrument to Flashpoint with an authenticated account, or show the exported request if live credentials are unavailable. The important feature is the loop: not only research a market but design the next evidence-generating action.
+**0:25–0:55 — The useful tangent.** Show a real branch in the curiosity trail and open its source. In the bundled case, measurement standards and transferable aviation records suggest a portable garment fit record. “This is an analogy to investigate, not proof that buyers want it.” With event credentials, use a genuinely unfamiliar live brief and its actual citations if it gives a clearer story.
 
-**75–90s — Close:** Show the simulation, clearly marked as invented data. Even a positive hypothetical result cannot establish demand; the system only recommends real evidence collection. With genuine collected data, it can advance, revise or reject the concept and specify the next investigation. Sideways makes creative discovery accountable to evidence.
+**0:55–1:15 — Challenge the idea.** Show fashion passport prior art and the unresolved seller burden. “Digital product passports already exist. The remaining hypothesis is narrower: whether fit-specific information creates enough value to justify the seller's work.” Explain the actual evidence gap, not a novelty claim you cannot defend.
 
-## What to show on screen
+**1:15–1:50 — Make Flashpoint central.** Show matched creative variants, the audience, binary outcome, sample target and rule fixed before results. Open the actual provider survey/receipt when available; inspect randomization and status. “Sideways decides what to test; Flashpoint is how we obtain the missing human evidence.” If no real survey exists, say that and show the exported brief as a handoff, not a finished integration.
 
-1. Default prompt and six-read comparison; expand an unfamiliar source and one suspended path. The three-domain versus one-domain result is a curated example, not a superiority benchmark.
-2. The fit-record card and prior-art challenge, including clickable source IDs.
-3. The A/B concepts and preregistered experiment. Show the actual Flashpoint draft receipt only if you have successfully created it with authorization.
-4. The result-analysis screen. The default 60/300 vs 108/300 counts are invented for rehearsal. Explicitly state that no actual human test was run.
-5. Final export and next research direction.
+**1:50–2:25 — What did people say or do?** Show the real provider export and reconciled aggregate counts when available. State the source, audience, date and sample size. If below the planned sample, say “exploratory pilot” and show the insufficient-sample decision. If using default or synthetic counts, explicitly say “rehearsal, not respondents” and do not claim demand. Never manufacture a positive finding for the pitch.
 
-## Judge questions
+**2:25–2:45 — Show the changed decision.** Open the saved decision, its uncertainty interval and next investigation. Export the decision brief with citations and provenance. Demonstrate that the result can lead to revision or stopping, not only approval.
 
-**Why not an ordinary research agent?** Research planning here has a persistent curiosity frontier, explicit adversarial searches and decision-oriented branches. Both variants have the same call caps, and we report actual token usage. We haven't independently proven the new strategy is generally better.
+**2:45–3:00 — Close.** “A useful research agent can tell us what to investigate, which evidence is missing, and when to change our minds. Sideways makes that loop visible, resumable and testable.”
 
-**What is Flashpoint's role?** It is the evidence-generation layer for the drafted instrument and real/synthetic studies. The direct adapter is installed and tested with a mocked MCP session; authenticated creation awaits event credentials. The draft brief also exports to an existing authenticated client.
+## Evidence to have ready
 
-**Why this example?** Fit uncertainty is a recognizable creative/e-commerce problem, and fashion passports provide real prior art that forces a narrower hypothesis. It is an illustrative case, not a claim of a novel commercial breakthrough.
+- One unfamiliar live research run with source inspection, calls, latency and actual token usage.
+- One actual Flashpoint instrument with ID, assignment/outcome checks and authorized collection details.
+- Provider export and counts with honest provenance; a limited pilot remains limited.
+- Exported decision brief and a short local demo recording as a connectivity fallback.
+- The authored replay for a clearly labeled rehearsal, never substituted for live discovery or real respondents.
 
-**What if the model lies?** Valid evidence IDs, deduplicated URLs, separate audit, explicit limitations, human review and result provenance reduce misleading claims but don't guarantee correctness.
+## Defensible comparisons
 
-**What is the moat?** The possible moat is a validated dataset of research paths, failed hypotheses and which experiments changed decisions—not the current code. That's a future hypothesis, not an established asset.
+The bundled six-read case explores three conceptual domains versus one and finds an authored fit-record hypothesis. It is not independent proof of general superiority. For new briefs, use the same call caps, compare actual tokens and report failures. No current competitor entry or side-by-side result has been evaluated.
+
+## Questions
+
+**Why not ask Flashpoint directly?** Sideways adds a persistent discovery frontier, source-linked hypothesis and counterevidence, matched comparison, preregistration and a saved record of what the results changed. Demonstrate those behaviors; don't rely on a feature list.
+
+**What is live?** Identify the actual completed provider calls and distinguish them from replay, configured adapters and mocks. The direct adapter supports one explicitly approved unpublished-draft call; recruiting/outreach and results collection must happen through the authorized event workflow.
+
+**Why is a small pilot useful?** It demonstrates the evidence pipeline and can reveal design/feasibility problems. It does not replace the planned sample or prove broad market demand.
+
+**What would stop this idea?** State the prespecified rule and operational risks. A good discovery loop can reject its own suggestion.

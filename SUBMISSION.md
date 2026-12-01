@@ -19,11 +19,11 @@ See `docs/VERIFICATION.md` for executed tests. Authenticated live research and s
 
 Discover → inspect aviation/standards connection → inspect fashion prior art → design the garment fit record test → export Flashpoint brief → analyze simulated counts → show a clearly labeled next investigation → reopen saved discovery.
 
-Use the 90-second script in `PITCH.md`. If the provider connection is available, demonstrate the real survey receipt and its randomized instrument; otherwise identify the handoff as an exported draft request.
+Use the three-minute script in `PITCH.md`. If the provider connection is available, demonstrate the real survey receipt and its randomized instrument; otherwise identify the handoff as an exported draft request.
 
 ## Event-day completion
 
-1. Verify the actual organizer's event page, eligibility/prebuilt-code rules, team size, judging rubric, repository and presentation requirements, and deadline/timezone. No event date is inferred from an unrelated public listing.
+1. The supplied organizer materials establish December 1–3, a 48-hour hybrid event and three-minute pitches on December 3, 5–6 p.m. Eastern. Confirm prebuilt-code rules, team size, judging weights, submission format and exact cutoff; see `docs/EVENT-BRIEF.md`.
 2. Add event credentials to `.env`. Check connections, execute an unfamiliar live brief, inspect every material source and retain the exported run with usage/latency.
 3. Create an unpublished Flashpoint draft. Inspect the actual survey/conversation identifiers, status, randomization and outcome coding. Publishing or recruiting requires a separate deliberate action in the provider account.
 4. Record the demo, provide the required public repository or URL only if the rules demand it, and submit through the organizer's form. The local app has not been publicly deployed or submitted.

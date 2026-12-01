@@ -48,4 +48,8 @@ At the user's request, no model is used until event access is available. No gene
 
 ## Submission scope
 
-A local runnable source package, interface, pitch and submission notes are prepared. No public repository, deployment, video, social post or event submission has been published. The actual organizer's event rules and deadline remain unverified because no event link is available; dates from unrelated public listings were not adopted.
+A local runnable source package, interface, pitch and submission notes are prepared. No public repository, deployment, video, social post or event submission has been published. The user has since supplied organizer emails and the event flyer: December 1–3, 48 hours, three-minute pitches December 3, 5–6 p.m. Eastern. The detailed rubric and exact submission cutoff remain unverified. See `EVENT-BRIEF.md`.
+
+## Competition preparation update — December 1
+
+Added a portable Markdown decision brief export. Five Node tests pass for provenance labeling, simulation/synthetic demand safeguards, incomplete handoff/results, safe source links, and missing workspace behavior. The Python suite remains 33/33 passing. Browser download was exercised against a saved synthetic run; its downloaded Markdown was inspected for the actual hypothesis, cited source links and rehearsal labeling. Browser console returned no warnings/errors. Updated the pitch to the actual three-minute event format. No model calls or paid actions were made.
