@@ -1,0 +1,2 @@
+# Only required for optional direct Flashpoint MCP call. Research APIs use stdlib.
+mcp>=1.12,<2

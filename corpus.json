@@ -1,0 +1,136 @@
+[
+  {
+    "id": "E1",
+    "title": "The destruction of returned and unsold textiles",
+    "url": "https://www.eea.europa.eu/en/analysis/publications/the-destruction-of-returned-and-unsold-textiles-in-europes-circular-economy",
+    "domain": "fashion",
+    "kind": "public agency",
+    "text": "The EEA estimates an average online clothing return rate in Europe of 20%. Sizing variation and inability to inspect garments contribute to returns; cited studies attribute about 70% of returns to perceived poor fit or style. These figures are not specific to vintage resale.",
+    "leads": [
+      "E2",
+      "E3",
+      "E4"
+    ],
+    "mechanism": "uncertainty before purchase"
+  },
+  {
+    "id": "E2",
+    "title": "How to measure clothes for selling",
+    "url": "https://www.as-good-as-ever.com/insights/how-to-measure-clothes-for-selling",
+    "domain": "fashion",
+    "kind": "industry guide",
+    "text": "Secondhand sellers can photograph tape measurements and list chest, waist, rise and inseam. This is practitioner guidance rather than causal proof of lower returns.",
+    "leads": [
+      "E5",
+      "E6"
+    ],
+    "mechanism": "observable measurements"
+  },
+  {
+    "id": "E3",
+    "title": "Mind the Fit extension",
+    "url": "https://chromewebstore.google.com/detail/mind-the-fit/onfbooamdkeoggnibophmcfhkemebaaj",
+    "domain": "fashion",
+    "kind": "competitor listing",
+    "text": "A browser extension claims to read seller-provided measurements, compare them with the buyer's measurements, and work across resale sites. An existing competitor weakens a generic fit-matching novelty claim; adoption and efficacy are unknown.",
+    "leads": [
+      "E6",
+      "E7",
+      "E9"
+    ],
+    "mechanism": "compare against personal reference"
+  },
+  {
+    "id": "E4",
+    "title": "Circularity of the EU textiles value chain in numbers",
+    "url": "https://www.eea.europa.eu/en/analysis/publications/circularity-of-the-eu-textiles-value-chain-in-numbers",
+    "domain": "fashion",
+    "kind": "public agency",
+    "text": "The EEA describes growth in online textiles sales and the role of fit-related returns and textile destruction. It does not establish willingness to pay for a resale fit product.",
+    "leads": [
+      "E3",
+      "E8"
+    ],
+    "mechanism": "cost of uncertainty"
+  },
+  {
+    "id": "E5",
+    "title": "Digital Aircraft Operations",
+    "url": "https://www.iata.org/en/programs/ops-infra/techops/digital-aircraft-operations",
+    "domain": "aviation",
+    "kind": "industry association",
+    "text": "IATA lists electronic maintenance records, digital signatures and asset transfers among digital aircraft operations priorities. A transferable record can preserve item history across ownership changes; garment applicability is an analogy, not established evidence.",
+    "leads": [
+      "E6",
+      "E8",
+      "E9"
+    ],
+    "mechanism": "portable item-level records"
+  },
+  {
+    "id": "E6",
+    "title": "Add Product Dimensions to your GTIN",
+    "url": "https://www.help.gs1us.org/step-4-add-product-dimensions",
+    "domain": "standards",
+    "kind": "standards organization",
+    "text": "GS1 US provides guidance on standardized product dimensions associated with product identifiers. Package dimensions are not the same as garment fit measurements; the transferable mechanism is shared measurement conventions.",
+    "leads": [
+      "E5",
+      "E7",
+      "E9"
+    ],
+    "mechanism": "interoperable measurement conventions"
+  },
+  {
+    "id": "E7",
+    "title": "How to Get the Fit Right Buying Secondhand Online",
+    "url": "https://thriftthreadsatx.com/blogs/news/how-to-buy-secondhand-clothing-online-fit",
+    "domain": "fashion",
+    "kind": "seller guide",
+    "text": "A resale seller advises comparing garment measurements against a well-fitting garment already owned. This is anecdotal commercial guidance, not a representative survey.",
+    "leads": [
+      "E2",
+      "E3"
+    ],
+    "mechanism": "reference object comparison"
+  },
+  {
+    "id": "E8",
+    "title": "Flashpoint.AI research platform",
+    "url": "https://docs.flashpoint.ai/",
+    "domain": "experimentation",
+    "kind": "platform documentation",
+    "text": "Flashpoint describes synthetic and real respondent panels, quality checks, and market experiments. Synthetic responses are not observed consumer behavior; any commercial claim still requires real validation.",
+    "leads": [
+      "E4"
+    ],
+    "mechanism": "test against behavior"
+  },
+  {
+    "id": "E9",
+    "title": "Textile Apparel and the Digital Product Passport",
+    "url": "https://single-market-economy.ec.europa.eu/single-market/digital-product-passport/textile-apparel_en",
+    "domain": "fashion",
+    "kind": "public agency",
+    "text": "The European Commission describes textile digital product passports as potentially facilitating resale, repair and recycling. A general garment passport is not a novel concept; differentiation requires a fit-specific mechanism and evidence of seller and buyer value.",
+    "leads": [
+      "E5",
+      "E6",
+      "E10"
+    ],
+    "mechanism": "existing lifecycle identity infrastructure"
+  },
+  {
+    "id": "E10",
+    "title": "Digital Product Passports in Online Fashion Resale",
+    "url": "https://www.mdpi.com/2227-9709/13/8/121",
+    "domain": "fashion",
+    "kind": "academic study",
+    "text": "This study examines digital product passports, transparency and consumer trust in online fashion resale. It is directly relevant prior art against a broad novelty claim for resale passports; its findings should not be treated as evidence of demand for a specific measurement-card product.",
+    "leads": [
+      "E9",
+      "E3"
+    ],
+    "mechanism": "prior art for product passports"
+  }
+]

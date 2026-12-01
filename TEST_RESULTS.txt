@@ -1,0 +1,36 @@
+test_budget_unique (test_engine.EngineTests.test_budget_unique) ... ok
+test_canonical (test_engine.EngineTests.test_canonical) ... ok
+test_case (test_engine.EngineTests.test_case) ... ok
+test_citations_and_parents (test_engine.EngineTests.test_citations_and_parents) ... ok
+test_flashpoint_draft (test_engine.EngineTests.test_flashpoint_draft) ... ok
+test_invalid (test_engine.EngineTests.test_invalid) ... ok
+test_live_audit_and_budget (test_engine.EngineTests.test_live_audit_and_budget) ... ok
+test_bad_counts (test_engine.ValidationTests.test_bad_counts) ... ok
+test_boundaries (test_engine.ValidationTests.test_boundaries) ... ok
+test_human_negative (test_engine.ValidationTests.test_human_negative) ... ok
+test_human_positive (test_engine.ValidationTests.test_human_positive) ... ok
+test_power (test_engine.ValidationTests.test_power) ... ok
+test_provenance (test_engine.ValidationTests.test_provenance) ... ok
+test_small_sample (test_engine.ValidationTests.test_small_sample) ... ok
+test_source_required (test_engine.ValidationTests.test_source_required) ... ok
+test_flashpoint_requires_approval (test_http.HttpTests.test_flashpoint_requires_approval) ... 127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/flashpoint HTTP/1.1" 400 -
+ok
+test_home_config (test_http.HttpTests.test_home_config) ... 127.0.0.1 - - [01/Dec/2026 17:25:34] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:25:34] "GET /api/config HTTP/1.1" 200 -
+ok
+test_unknown_experiment (test_http.HttpTests.test_unknown_experiment) ... 127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/analyze HTTP/1.1" 400 -
+ok
+test_workflow (test_http.HttpTests.test_workflow) ... 127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/run HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/run HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/experiment HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:25:34] "POST /api/analyze HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.604s
+
+OK
+JavaScript syntax: passed
+
+Browser end-to-end navigation: blocked by administrator policy; not tested.
+External live research and Flashpoint: not tested (credentials unavailable; MCP SDK not installed).

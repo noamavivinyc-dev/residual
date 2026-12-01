@@ -1,0 +1,25 @@
+import unittest,threading,json,urllib.request,urllib.error
+from http.server import ThreadingHTTPServer
+from server import Handler
+from engine import DEMO
+class HttpTests(unittest.TestCase):
+ @classmethod
+ def setUpClass(cls):
+  cls.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);cls.url='http://127.0.0.1:'+str(cls.server.server_address[1]);cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
+ @classmethod
+ def tearDownClass(cls):cls.server.shutdown();cls.server.server_close();cls.thread.join()
+ def get(self,path):
+  with urllib.request.urlopen(self.url+path,timeout=5) as r:return r.read()
+ def post(self,path,obj):
+  req=urllib.request.Request(self.url+path,data=json.dumps(obj).encode(),headers={'Content-Type':'application/json'});
+  with urllib.request.urlopen(req,timeout=5) as r:return json.load(r)
+ def test_home_config(self):
+  self.assertIn(b'Close the loop',self.get('/'));self.assertEqual(json.loads(self.get('/api/config'))['demo'],DEMO)
+ def test_workflow(self):
+  r=self.post('/api/run',{'mode':'replay','question':DEMO,'budget':6,'strategy':'adaptive'});b=self.post('/api/run',{'mode':'replay','question':DEMO,'budget':6,'strategy':'baseline'});self.assertEqual(r['used'],b['used']);idea=next(i for i in r['ideas'] if i['title']=='The garment fit record');p=self.post('/api/experiment',{'question':DEMO,'idea':idea})['plan'];a=self.post('/api/analyze',{'experiment_id':p['experiment_id'],'counts':{'A':{'n':300,'yes':60},'B':{'n':300,'yes':108}},'provenance':'simulation'});self.assertIn('Rehearsal',a['decision']);self.assertAlmostEqual(a['absolute_lift'],.16)
+ def test_flashpoint_requires_approval(self):
+  with self.assertRaises(urllib.error.HTTPError) as e:self.post('/api/flashpoint',{'experiment_id':'invalid'})
+  self.assertEqual(e.exception.code,400)
+ def test_unknown_experiment(self):
+  with self.assertRaises(urllib.error.HTTPError) as e:self.post('/api/analyze',{'experiment_id':'invalid'})
+  self.assertEqual(e.exception.code,400)
