@@ -1,0 +1,11 @@
+{
+  "original_archive": "Sideways_Hackathon_V2.zip",
+  "archive_sha256": "f376e241bf7d2a6a6d41548977bfea60a6d8ec729cb3c672a3f4536ab01c4d04",
+  "unchanged_files_sha256": {
+    "engine.py": "bdf33bd6815ac7c06249effc36f3db6ba690a3f32ddd2680c5b7d8cb87c907f0",
+    "validation.py": "d1f7f9793c4bd76e2bf9cf61773d107ce53125c3185e1abd0fd3edb1cf348ae4",
+    "flashpoint.py": "01fcb77bd86e290b33b79da58eb2253cf17bff91433c85e9948e74520aa61419",
+    "corpus.json": "3188a5be47a1067ab18fc8a1d90ea8b467cb32c95203bc08baea4bf8ba6e1668"
+  },
+  "ui_reference": "Owner-authorized local Ezra AI; see UI-PROVENANCE.md"
+}

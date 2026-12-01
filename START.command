@@ -1,6 +1,9 @@
 #!/bin/bash
 set -e
 cd "$(dirname "$0")"
-if ! command -v python3 >/dev/null; then echo 'Python 3.10 or newer is required.'; read -r -p 'Press Enter to exit.'; exit 1; fi
-printf '\nSideways / Discovery Studio\nOpen http://127.0.0.1:8765 in your browser.\nPress Ctrl+C to stop.\n\n'
-python3 server.py
+PYTHON=python3
+if [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python; fi
+PORT="${PORT:-8765}"
+printf '\nSideways / Discovery Studio\nhttp://127.0.0.1:%s\nPress Ctrl+C to stop.\n\n' "$PORT"
+open "http://127.0.0.1:$PORT"
+exec "$PYTHON" server.py

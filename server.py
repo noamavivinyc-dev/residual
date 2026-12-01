@@ -1,52 +1,164 @@
+"""Sideways local application: research jobs, durable workspaces, draft-only handoff."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-import json,os,urllib.parse,threading,asyncio,importlib.util
-from engine import replay,live,experiment,flashpoint_draft,DEMO
+import json, os, urllib.parse, threading, asyncio, uuid, mimetypes
+from concurrent.futures import ThreadPoolExecutor
+from engine import replay, live, experiment, flashpoint_draft, DEMO
 from validation import analyze
 from flashpoint import submit
-ROOT=Path(__file__).parent
-PLANS={};LOCK=threading.Lock()
+from settings import load_env
+from integrations import configuration, check_connections
+from storage import Store
+
+ROOT = Path(__file__).parent
+STORE = Store(Path(os.environ.get('SIDEWAYS_DATA_DIR', ROOT / 'data')) / 'workspace.sqlite3')
+PLANS = {}; JOBS = {}; DRAFTING = set(); LOCK = threading.Lock()
+EXECUTOR = ThreadPoolExecutor(max_workers=2)
+ACTIVE = threading.BoundedSemaphore(2)
+
+def validate_run(d):
+    q = d.get('question', DEMO); budget = d.get('budget', 6)
+    mode = d.get('mode', 'replay'); strategy = d.get('strategy', 'adaptive')
+    if not isinstance(q,str) or not q.strip() or len(q)>1000: raise ValueError('Question must be 1–1000 characters.')
+    q = q.strip()
+    if mode not in ('live','replay'): raise ValueError('Invalid mode.')
+    if strategy not in ('adaptive','baseline'): raise ValueError('Invalid strategy.')
+    if type(budget) is not int or not (2 if mode=='live' else 1)<=budget<=10: raise ValueError('Budget must be an integer from '+('2' if mode=='live' else '1')+' to 10.')
+    if mode=='replay' and q!=DEMO: raise ValueError('Curated demo uses its bundled brief. Choose live research for a new question.')
+    if mode=='live' and not configuration()['live']: raise ValueError('Live research needs Anthropic key, model ID and Tavily key in .env.')
+    return q,budget,mode,strategy
+
+def run_job(id,d):
+    adaptive = None
+    try:
+        q,budget,mode,_ = validate_run(d)
+        fn = live if mode=='live' else replay
+        with LOCK: JOBS[id].update(status='running',phase='Exploring adjacent evidence')
+        adaptive = fn(q,budget,'adaptive')
+        baseline = None; warning = None
+        if d.get('compare',True):
+            with LOCK: JOBS[id]['phase']='Running the direct-only comparison'
+            try: baseline=fn(q,budget,'baseline')
+            except Exception: warning='Comparison failed. Adaptive research has been preserved; check provider access before retrying.'
+        session={'adaptive':adaptive,'baseline':baseline,'experiment':None,'analysis':None,'receipt':None,'warning':warning}
+        session_id=STORE.put('session',session)
+        with LOCK: JOBS[id].update(status='complete',phase='Research saved',session_id=session_id)
+    except Exception:
+        with LOCK: JOBS[id].update(status='failed',phase='Research could not finish',error='Research failed. Check connection diagnostics and credentials. You can retry with a smaller budget.')
+    finally: ACTIVE.release()
+
+def get_plan(id):
+    if not isinstance(id,str): raise ValueError('Experiment ID must be a string.')
+    with LOCK: plan=PLANS.get(id)
+    return plan or STORE.get('plan',id)
+
+def update_session(id,key,value):
+    if id:
+        with LOCK:
+            session=STORE.get('session',id)
+            if not session: raise ValueError('Workspace not found.')
+            session[key]=value
+            if key=='experiment': session['analysis']=None;session['receipt']=None
+            STORE.put('session',session,id)
+
+def session_for_plan(session_id,plan_id):
+    if not session_id: return None
+    session=STORE.get('session',session_id)
+    if not session or (session.get('experiment') or {}).get('plan',{}).get('experiment_id')!=plan_id:
+        raise ValueError('This experiment does not belong to the selected discovery. Reopen its saved plan.')
+    return session
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self,data,status=200,kind='application/json'):
-        if kind=='application/json':data=json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
-        self.send_response(status);self.send_header('Content-Type',kind+'; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.end_headers();self.wfile.write(data)
+        if kind=='application/json': data=json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',kind+('; charset=utf-8' if kind.startswith('text/') or kind=='application/json' else ''))
+        self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        self.end_headers();self.wfile.write(data)
+    def allowed_host(self):
+        host=urllib.parse.urlsplit('//'+self.headers.get('Host','')).hostname
+        return host in ('localhost','127.0.0.1','::1')
     def do_GET(self):
+        if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
-        if path=='/':return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
-        if path=='/api/config':return self.reply({'live':all(os.environ.get(k) for k in ('ANTHROPIC_API_KEY','ANTHROPIC_MODEL','TAVILY_API_KEY')),'demo':DEMO,'flashpoint':bool(os.environ.get('FLASHPOINT_ACCESS_TOKEN') and importlib.util.find_spec('mcp'))})
-        self.reply({'error':'Not found'},404)
+        if path=='/': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
+        if path.startswith('/assets/') or path in ('/app.js','/style.css'):
+            file=(ROOT/'static'/path.lstrip('/')).resolve()
+            if (ROOT/'static').resolve() in file.parents and file.is_file():
+                return self.reply(file.read_bytes(),kind=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
+        if path=='/api/config':
+            load_env();return self.reply({**configuration(),'demo':DEMO,'application':'sideways','version':'3.0'})
+        if path=='/api/sessions': return self.reply(STORE.sessions())
+        if path.startswith('/api/sessions/'):
+            s=STORE.get('session',path.rsplit('/',1)[-1])
+            return self.reply(s if s else {'error':'Workspace not found'},200 if s else 404)
+        if path.startswith('/api/jobs/'):
+            with LOCK: job=JOBS.get(path.rsplit('/',1)[-1]);job=dict(job) if job else None
+            return self.reply(job or {'error':'Research job not found'},200 if job else 404)
+        return self.reply({'error':'Not found'},404)
     def do_POST(self):
+        if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         try:
-            if self.headers.get('Origin') and self.headers['Origin'] not in ('http://'+self.headers.get('Host',''),'https://'+self.headers.get('Host','')):return self.reply({'error':'Cross-origin request rejected'},403)
-            if self.headers.get_content_type()!='application/json':return self.reply({'error':'JSON required'},415)
+            if self.headers.get('Origin') and self.headers['Origin'] not in ('http://'+self.headers.get('Host',''),'https://'+self.headers.get('Host','')): return self.reply({'error':'Cross-origin request rejected'},403)
+            if self.headers.get_content_type()!='application/json': return self.reply({'error':'JSON required'},415)
             n=int(self.headers.get('Content-Length','0'))
-            if not 0<n<=65536:return self.reply({'error':'Invalid request size'},400)
-            d=json.loads(self.rfile.read(n));path=self.path
+            if not 0<n<=65536: return self.reply({'error':'Invalid request size'},400)
+            d=json.loads(self.rfile.read(n),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Non-finite JSON value')))
+            if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
+            load_env();path=self.path
+            if path=='/api/connections': return self.reply(check_connections())
+            if path=='/api/jobs':
+                validate_run(d)
+                if not ACTIVE.acquire(blocking=False): return self.reply({'error':'Two research jobs are already running. Wait for one to finish.'},429)
+                id=uuid.uuid4().hex
+                with LOCK:
+                    if len(JOBS)>=100:
+                        old=next((key for key,value in JOBS.items() if value['status'] in ('complete','failed')),None)
+                        if old: JOBS.pop(old)
+                    JOBS[id]={'status':'queued','phase':'Preparing research'}
+                EXECUTOR.submit(run_job,id,d)
+                return self.reply({'job_id':id},202)
             if path=='/api/run':
-                q=str(d.get('question',DEMO)).strip();budget=d.get('budget',6);mode=d.get('mode','replay');strategy=d.get('strategy','adaptive')
-                if not q or len(q)>1000:raise ValueError('Question must be 1–1000 characters.')
-                if mode not in ('live','replay'):raise ValueError('Invalid mode.')
+                q,budget,mode,strategy=validate_run(d)
                 return self.reply((live if mode=='live' else replay)(q,budget,strategy))
             if path=='/api/experiment':
+                if not isinstance(d.get('idea'),dict): raise ValueError('Choose a hypothesis first.')
                 plan=experiment(str(d['question']),d['idea'],d.get('baseline',.2),d.get('lift',.1))
-                with LOCK:
-                    if len(PLANS)>=500:PLANS.pop(next(iter(PLANS)))
-                    PLANS[plan['experiment_id']]=plan
-                return self.reply({'plan':plan,'flashpoint':flashpoint_draft(plan)})
+                STORE.put('plan',plan,plan['experiment_id'])
+                result={'plan':plan,'flashpoint':flashpoint_draft(plan)}
+                update_session(d.get('session_id'),'experiment',result)
+                return self.reply(result)
             if path=='/api/flashpoint':
-                if d.get('approve_draft') is not True:raise ValueError('Explicit draft approval required.')
-                token=os.environ.get('FLASHPOINT_ACCESS_TOKEN')
-                if not token or not importlib.util.find_spec('mcp'):raise ValueError('Configure authorized Flashpoint access token and MCP SDK first.')
-                with LOCK:plan=PLANS.get(d.get('experiment_id'))
-                if not plan:raise ValueError('Experiment not found.')
-                result=asyncio.run(submit(plan,token))
-                return self.reply({'receipt':result,'notice':'Provider response only; no launch or confirmation was sent. Inspect draft status and IDs.'})
+                if d.get('approve_draft') is not True: raise ValueError('Explicit draft approval required.')
+                if not configuration()['flashpoint']: raise ValueError('Configure authorized Flashpoint MCP token and SDK first.')
+                plan=get_plan(d.get('experiment_id'))
+                if not plan: raise ValueError('Experiment not found.')
+                session=session_for_plan(d.get('session_id'),plan['experiment_id'])
+                if session and session.get('receipt'):
+                    return self.reply({'receipt':session['receipt'],'notice':'Restored saved provider response. No additional survey call was made.'})
+                with LOCK:
+                    if plan['experiment_id'] in DRAFTING: return self.reply({'error':'A draft request is already in progress for this experiment.'},409)
+                    DRAFTING.add(plan['experiment_id'])
+                try:
+                    result=asyncio.run(submit(plan,os.environ['FLASHPOINT_ACCESS_TOKEN']))
+                    update_session(d.get('session_id'),'receipt',result)
+                finally:
+                    with LOCK: DRAFTING.discard(plan['experiment_id'])
+                return self.reply({'receipt':result,'notice':'Provider response only. Inspect IDs and status; no follow-up confirmation was sent.'})
             if path=='/api/analyze':
-                with LOCK:plan=PLANS.get(d.get('experiment_id'))
-                if not plan:raise ValueError('Experiment not found. Recreate the design first.')
-                return self.reply(analyze(plan,d['counts'],d['provenance'],d.get('source_note','')))
-            self.reply({'error':'Not found'},404)
-        except (ValueError,KeyError,TypeError) as e:self.reply({'error':str(e)[:400]},400)
-        except Exception:self.reply({'error':'Research provider or server error. Check credentials, provider availability and local logs.'},502);import traceback;traceback.print_exc()
+                plan=get_plan(d.get('experiment_id'))
+                if not plan: raise ValueError('Experiment not found. Recreate the design first.')
+                session_for_plan(d.get('session_id'),plan['experiment_id'])
+                result=analyze(plan,d['counts'],d['provenance'],d.get('source_note',''))
+                update_session(d.get('session_id'),'analysis',result)
+                return self.reply(result)
+            return self.reply({'error':'Not found'},404)
+        except (ValueError,KeyError,TypeError,AttributeError,OverflowError) as e: self.reply({'error':str(e)[:400]},400)
+        except Exception: self.reply({'error':'Provider or storage error. Check credentials, network and local storage access.'},502)
+
 if __name__=='__main__':
-    port=int(os.environ.get('PORT','8765')); print(f'Sideways: http://127.0.0.1:{port}',flush=True);ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()
+    load_env();port=int(os.environ.get('PORT','8765'))
+    print(f'Sideways: http://127.0.0.1:{port}',flush=True)
+    ThreadingHTTPServer(('127.0.0.1',port),Handler).serve_forever()

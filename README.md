@@ -2,78 +2,94 @@
 
 **Find the opportunity you didn't ask for. Then find out whether anyone wants it.**
 
-Sideways is a local creative-market research agent. It selects research branches by their potential to change a decision, carries forward promising tangents, checks competing products and prior art, converts a candidate opportunity into an A/B experiment, hands a draft to Flashpoint, and turns returned aggregate counts into a constrained next decision. The offline mode is deliberately a transparent curated demonstration; live mode is the general-purpose agent.
+Sideways explores adjacent industries, challenges novelty claims and turns promising hypotheses into preregistered A/B experiments for Flashpoint. It keeps a visible curiosity trail, evidence ledger and results loop. The bundled case is an authored demonstration; arbitrary briefs use the optional live research engine.
 
-## Start in under a minute
+![Sideways desktop workspace](docs/images/desktop.jpg)
 
-Requires Python 3.10 or later. Extract the archive, open the `sideways_v2` folder, and in Terminal run:
+## Run on your Mac
 
-```sh
-python3 server.py
-```
-
-Open **http://127.0.0.1:8765**. On macOS `START.command` is an optional launcher; if Gatekeeper blocks it, use Terminal instead. No API keys or pip installs required for the bundled case. If port 8765 is busy, run `PORT=8876 python3 server.py` and visit that port.
-
-1. Click **Discover** with the default question and six reads. Both research strategies run on the same curated corpus.
-2. Expand suspended paths and evidence citations. The agent surfaces the fact that digital product passports already exist: the testable differentiator is a portable, fit-specific seller record.
-3. Choose **Design a test** on the garment fit record. Compare the control and treatment; adjust the baseline and minimum meaningful lift before collecting data.
-4. Export the experiment or create an unpublished Flashpoint draft with authorized credentials. For an offline rehearsal, use the clearly labeled simulated counts and click **Update decision**. The app refuses to conclude real demand from synthetic or simulated results.
-5. Import aggregate counts manually after a real study; provide a source or survey ID and collection details. Counts are not independently authenticated. Export the complete research JSON.
-
-## Real live research
-
-Set your own credentials in a local shell (never commit or paste secrets into public logs):
+Open this folder in Cursor. Double-click `START.command`, or run:
 
 ```sh
-export ANTHROPIC_API_KEY='YOUR_KEY'
-export ANTHROPIC_MODEL='YOUR_ENABLED_MODEL_ID'
-export TAVILY_API_KEY='YOUR_KEY'
-python3 server.py
+cd ~/Developer/Sideways
+.venv/bin/python server.py
 ```
 
-Choose **Live research**, write a new brief, and run. A live run uses one model proposal call and one search call per step, then a synthesis and evidence audit. It maintains a ranked frontier of suspended leads, with expected information gain, novelty, decision impact, challenge, parent evidence IDs, and redundancy. The direct-only baseline gets the original brief and previous queries but not evolving evidence during planning. Both get the same evidence synthesis and audit instructions. Both have identical search and model-call caps; actual input/output token usage differs and is reported. External calls can cost money; choose the budget deliberately. Live API calls were not executed in the build environment. Search excerpts are not full source texts; a model audit is not independent verification. No claim of general superior performance is made.
+Open **http://127.0.0.1:8765**. Python 3.10+ is required. Plain `python3 server.py` runs the complete offline app with no packages, keys or model. If the port is occupied, choose another: `PORT=8876 python3 server.py`.
 
-## Flashpoint integration
+## The complete demo
 
-Official reference: https://docs.flashpoint.ai/api-reference and https://docs.flashpoint.ai/mcp-capabilities. The documented MCP tool `tool_survey` accepts a natural-language `brief`; survey randomization and quality checks are supported. The provider may request confirmation for publishing, recruiting, distribution or payment; Sideways never sends any follow-up confirmation. The app creates only an unpublished draft and retains the provider response for inspection. Calling the provider may use account credits.
+1. Click **Discover** with the bundled fashion question, six source reads and the direct-only comparison enabled.
+2. Follow the curiosity trail from fashion through measurement standards and aviation asset records. Expand a suspended branch. Click an evidence ID to inspect its source.
+3. Find **The garment fit record**. Read the prior-art challenge: digital product passports already exist. Select **Design a test**.
+4. Inspect matched creative variants, the primary outcome and the preregistered target of 294 participants per arm at the default baseline/lift. Adjust the assumptions and recalculate.
+5. Copy the Flashpoint brief to an authenticated MCP client, or export the plan and MCP request. Direct creation is available only after connection setup. No draft is sent automatically.
+6. Under **Close the loop**, use the clearly labeled rehearsal counts or import a results JSON file. Download the template for its format. Update the decision; simulation never yields a real demand conclusion.
+7. Export the complete research and decision, or prepare the next live research brief. Reopen the discovery from the sidebar after reloading or restarting the server.
 
-**Option A — existing authenticated MCP client (recommended for event day):** connect according to https://docs.flashpoint.ai/ and copy the app's generated brief into your client. The app exports the documented `tools/call` envelope. Review the returned survey and ensure randomization, outcome coding, and audience match the preregistration.
+Research, experiment plans, provenance, decisions and provider receipts are stored locally in `data/workspace.sqlite3`. Credentials are held in `.env` or the launch shell and are never sent to the browser, stored in that database, or included in exports. Back up `data/` for your work history. Exports provide portable individual records.
 
-**Option B — direct adapter (optional):** requires an authorized OAuth access token from your Flashpoint account and the official Python MCP SDK. An arbitrary API key may not be an OAuth token. Obtain authorized access through the provider's supported authentication flow, not by scraping browser sessions. This package does not automate OAuth enrollment or refresh.
+## Interface
+
+The app adapts the owner's Ezra AI shell, sidebar, locally served Geist fonts, composer and responsive patterns at the owner's request. It adds dedicated Discovery, Evidence and Experiment views, keyboard navigation, reduced-motion support, connection diagnostics, a phone navigation drawer, saved history and JSON import/export. Original Ezra files were not changed. See `docs/UI-PROVENANCE.md` and the included font license.
+
+## Enable live research at the event
+
+No model is required before your event key is available. Copy `.env.example` to `.env` if needed, then edit **your local `.env`**:
+
+```dotenv
+ANTHROPIC_API_KEY=YOUR_EVENT_KEY
+ANTHROPIC_MODEL=YOUR_ENABLED_MODEL_ID
+TAVILY_API_KEY=YOUR_SEARCH_KEY
+FLASHPOINT_ACCESS_TOKEN=
+```
+
+Open **Connections → Check connections**. Configuration reloads without restarting. Checks authenticate Anthropic using its model listing and Flashpoint using MCP tool discovery; they generate no model output or surveys. Tavily is exercised by the first live research search. A configured status alone is not verification.
+
+Choose **Live research**, enter an unfamiliar brief and start with four searches. With comparison on, both strategies run: a six-search budget permits 12 searches and 16 model calls total. Actual input/output tokens and duration appear in the comparison. Research runs in a background job with phase updates, survives a page reload, and saves the result when complete. Running jobs cannot survive a server restart; completed discoveries can. A failed baseline does not discard completed adaptive research.
+
+## Flashpoint
+
+Official references: [API](https://docs.flashpoint.ai/api-reference), [connection setup](https://docs.flashpoint.ai/connect-mcp), [authentication](https://docs.flashpoint.ai/authentication).
+
+The simplest event workflow uses **Copy Flashpoint brief** with an existing authenticated MCP client. The exported JSON is a `tools/call` envelope for `tool_survey` with a natural-language `brief`.
+
+For the optional direct adapter:
 
 ```sh
-python3 -m pip install -r requirements-live.txt
-export FLASHPOINT_ACCESS_TOKEN='YOUR_AUTHORIZED_OAUTH_ACCESS_TOKEN'
-python3 server.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-live-lock.txt
 ```
 
-The **Create Flashpoint draft** button becomes available when the token and SDK are configured. Explicitly approve the draft call (which may consume credits). The server initializes an MCP session, invokes `tool_survey`, and returns the receipt. Alternatively export the plan and run:
+Set an authorized **MCP OAuth access token** in `FLASHPOINT_ACCESS_TOKEN`. Use the provider's supported connection flow; a web app token or arbitrary API key is not interchangeable. The package does not automate OAuth enrollment or renewal. Check Connections, review the exact plan, and explicitly create its unpublished draft. The server initializes an MCP session and makes one `tool_survey` call; it never follows a confirmation prompt. Inspect the saved provider response for survey ID, status, randomization and question quality. A receipt is not proof of completed study execution. Repeated requests within the saved discovery return its saved receipt instead of creating another survey.
+
+The direct adapter was checked against installed MCP SDK 1.30.0 and tested with a mocked session; authenticated survey creation remains pending credentials. No publishing, recruiting, payments or actual human study has occurred.
+
+## Verify
 
 ```sh
-python3 flashpoint.py sideways-experiment.json --approve-draft
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python benchmark.py
+node --check static/app.js
+.venv/bin/python scripts/verify_readiness.py --probe
 ```
 
-The optional direct adapter is implemented against the documented streamable HTTP endpoint and SDK API but was not exercised with a real token or installed SDK here. Use the existing authenticated client as a fallback. Neither a receipt nor a generated survey establishes real market demand. Never report synthetic responses as observed human behavior.
+The optional `--probe` makes unauthenticated requests to public provider endpoints to check reachability/authentication boundaries. It does not verify account access, run a model or create a study. `docs/INTEGRATION-READINESS.json` contains the observed result. See `docs/VERIFICATION.md` for browser coverage and exact tested scope.
 
-## Evaluation and reproducibility
+## Architecture
 
-```sh
-python3 benchmark.py
-python3 -m unittest discover -s tests -v
-```
+- `engine.py`: original bounded research scheduler, live reasoning/search, curiosity frontier, deduplication, citation validation and model evidence audit.
+- `validation.py`: original deterministic preregistration, sample calculation, Newcombe-Wilson interval and provenance-constrained decision.
+- `flashpoint.py`: original single-call, explicitly approved draft adapter.
+- `server.py`: localhost API, bounded background jobs, saved workspace and plan/decision handling.
+- `storage.py`: transactional SQLite records. `settings.py`: allowlisted local `.env` parsing. `integrations.py`: configuration and non-generative auth checks.
+- `static/`: no-build browser application with local assets.
+- `PITCH.md`, `SUBMISSION.md`: demo script and submission package notes.
 
-The replay reads six sources per strategy. Adaptive explores three conceptual domains versus one for direct-only, while both find two sources of counterevidence. Adaptive discovers the authored fit-record hypothesis; baseline does not at that budget. `benchmark.json` includes a 1–10 budget sweep, selected paths, evidence, hypotheses and a clearly labeled invented outcome. This is a curated case, with authored links and idea rules, not a general benchmark. `TEST_RESULTS.txt` records actual unit and HTTP tests, JavaScript syntax validation, and limitations. Browser navigation was blocked by the environment's administrator policy. The optional external providers were not tested against production.
+## Evidence and release limits
 
-The A/B sample size uses the normal approximation for detecting the specified lift versus zero at two-sided alpha .05 and 80% power. A Newcombe-Wilson interval estimates the difference in independent binomial proportions. The default plan uses a 20% baseline and 10 percentage point minimum lift, with 294 participants per arm. The decision rule requires sample size, positive lower interval bound and estimated lift at least the prespecified threshold to advance. It does not establish causal purchase conversion, and an independent review of study design and provenance remains necessary.
+The six-read replay explores three conceptual domains versus one for the direct-only strategy and two counterevidence sources each. The fit-record discovery and source graph are authored. This is a reproducible case demonstration, not an independent generalization benchmark. Live search uses excerpts; its model audit is not independent full-text verification.
 
-## Architecture and limitations
+The outcome is survey concept opt-in, not actual purchase conversion. Imported human counts are manually reported and need external data/design review. Synthetic and simulated results remain rehearsals. The default normal-approximation sample target tests the specified lift against zero at two-sided alpha .05 and 80% power; it does not demonstrate that the true lift exceeds the minimum worthwhile effect.
 
-- `engine.py`: bounded research scheduler, curiosity frontier, URL normalization, evidence IDs and live model audit. Replay graph edges and hypotheses are authored.
-- `validation.py`: A/B plan, deterministic ID, sample calculation, result provenance and uncertainty-aware decision.
-- `flashpoint.py`: fixed draft-only MCP adapter, explicit approval gate. No recruiting, publishing, payment or confirmation actions are implemented.
-- `server.py`: localhost HTTP backend, in-memory experiment registry, JSON size and origin checks. Research history and plans are not persistent after process restart unless exported. No public authentication, quotas or multi-user data segregation: do not expose this server to the public Internet unchanged.
-- `static/index.html`: no frontend dependencies; responsive research, evidence, creative and validation interface.
-- `corpus.json`: linked curated source summaries including direct prior art, not a claim of independent verification of every source.
-- `PITCH.md`, `SUBMISSION.md`: judge demo and submission checklist.
-
-Exact December 1–3 event eligibility, rubric, sponsor rules and submission deadline/timezone were not independently verified. Nothing has been submitted or publicly deployed, and no actual human study has been conducted. Do not treat these files as a guaranteed winning submission or claim features that have not been tested live. If event rules restrict prebuilt code or third-party AI assistance, follow them.
+This local server has no public authentication, multiuser isolation or deployment quotas. Keep it on localhost. No public deployment or submission has been made. The exact event rules, deadline and eligibility still need the actual organizer link; no December dates are assumed.

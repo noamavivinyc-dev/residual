@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-12-01T18:14:43.541821+00:00",
+  "configuration": {
+    "live": false,
+    "flashpoint": false,
+    "credentials": {
+      "ANTHROPIC_API_KEY": false,
+      "ANTHROPIC_MODEL": false,
+      "TAVILY_API_KEY": false,
+      "FLASHPOINT_ACCESS_TOKEN": false
+    },
+    "mcp_sdk": true
+  },
+  "model_calls": 0,
+  "search_calls": 0,
+  "survey_calls": 0,
+  "notice": "Configuration and public transport checks do not establish authenticated live operation.",
+  "public_probes": {
+    "anthropic": {
+      "http_status": 401,
+      "status": "authentication boundary reached",
+      "authenticated": false
+    },
+    "tavily": {
+      "http_status": 401,
+      "status": "authentication boundary reached",
+      "authenticated": false
+    },
+    "flashpoint": {
+      "http_status": 401,
+      "status": "authentication boundary reached",
+      "authenticated": false
+    }
+  }
+}

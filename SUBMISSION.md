@@ -1,15 +1,33 @@
-# Submission checklist
+# Sideways submission package
 
-## Short project description (adapt to actual event form)
-Sideways is a curiosity-driven market research agent for creative teams. It explores adjacent industries, follows promising tangents, challenges novelty claims and turns evidence-backed hypotheses into controlled creative experiments. The local prototype includes a transparent offline demonstration, configurable live search and reasoning, a draft-only Flashpoint MCP integration path, a preregistration designer, and an uncertainty-aware results loop.
+## Project description
 
-## Before submission
-- Read the actual December event rules: eligibility, AI-assisted or prebuilt code restrictions, API requirements, team size, submission format, exact deadline/timezone. The public event listing found during research did not establish this event's terms.
-- Run the test suite and the app on your Mac, test the UI in a real browser, check links and exports.
-- Get permitted API credentials. Execute at least one genuinely novel live research brief and inspect every material source. Capture provider usage and latency. Do not substitute the curated case for a live result.
-- With explicit authorization, make an unpublished Flashpoint draft; check the actual survey ID, randomization and question quality. Record the real receipt. Do not launch or pay unless you separately approve. If allowed, run a small real study or synthetic rehearsal and label it accurately; synthetic is not demand validation.
-- Record a 90-second demo and provide the reproducible package. If the rules require a public URL, deploy an authenticated, rate-limited backend with secret management; do not expose the localhost development server as-is.
-- For a credible comparison, freeze unrelated briefs, use identical search and model-call budgets, record actual token cost, blind evaluators to strategy, assess novelty/usefulness/accuracy and report failures. The included benchmark is curated and illustrative only.
+Sideways is a curiosity-driven market research studio. It follows promising tangents across industries, searches for counterevidence, and turns surviving hypotheses into preregistered experiments for Flashpoint. A visible evidence trail connects each idea to its sources. Matched creative variants, sample targets, a draft-only MCP handoff and provenance-aware result analysis close the research loop. A clean local workspace preserves discoveries, plans and decisions between sessions.
 
-## Decision on scope
-A single polished, defensible end-to-end story is prioritized over a dozen unfinished connectors. The chosen fashion case is illustrative, not a required product vertical. No real panel, payment, public deployment, or submission has occurred.
+## What is implemented and tested
+
+- Adaptive and direct-only research engines with bounded calls, citations and an evidence audit.
+- A reproducible curated fashion case, clearly labeled as authored.
+- Ezra-derived responsive interface with separate research, evidence and experiment views.
+- Local saved history, background jobs, partial-failure recovery and JSON import/export.
+- Deterministic preregistration and uncertainty-aware analysis, with simulation/synthetic safeguards.
+- Flashpoint `tool_survey` draft brief export and optional authenticated MCP adapter.
+
+See `docs/VERIFICATION.md` for executed tests. Authenticated live research and survey creation await event credentials. No real respondent data has been collected.
+
+## Demo sequence
+
+Discover → inspect aviation/standards connection → inspect fashion prior art → design the garment fit record test → export Flashpoint brief → analyze simulated counts → show a clearly labeled next investigation → reopen saved discovery.
+
+Use the 90-second script in `PITCH.md`. If the provider connection is available, demonstrate the real survey receipt and its randomized instrument; otherwise identify the handoff as an exported draft request.
+
+## Event-day completion
+
+1. Verify the actual organizer's event page, eligibility/prebuilt-code rules, team size, judging rubric, repository and presentation requirements, and deadline/timezone. No event date is inferred from an unrelated public listing.
+2. Add event credentials to `.env`. Check connections, execute an unfamiliar live brief, inspect every material source and retain the exported run with usage/latency.
+3. Create an unpublished Flashpoint draft. Inspect the actual survey/conversation identifiers, status, randomization and outcome coding. Publishing or recruiting requires a separate deliberate action in the provider account.
+4. Record the demo, provide the required public repository or URL only if the rules demand it, and submit through the organizer's form. The local app has not been publicly deployed or submitted.
+
+## Reproducible delivery
+
+The source ZIP excludes credentials, local research data, logs, caches, the virtual environment and Git internals. A new machine can run the full offline app with Python alone; optional MCP dependencies are pinned in `requirements-live-lock.txt`. The original research, validation and Flashpoint modules are preserved.

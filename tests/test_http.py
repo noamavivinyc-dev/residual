@@ -1,13 +1,16 @@
-import unittest,threading,json,urllib.request,urllib.error
+import unittest,threading,json,urllib.request,urllib.error,tempfile
+import server
+from storage import Store
 from http.server import ThreadingHTTPServer
 from server import Handler
 from engine import DEMO
 class HttpTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
+  cls.temp=tempfile.TemporaryDirectory();cls.old_store=server.STORE;server.STORE=Store(cls.temp.name+'/workspace.sqlite3')
   cls.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);cls.url='http://127.0.0.1:'+str(cls.server.server_address[1]);cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
  @classmethod
- def tearDownClass(cls):cls.server.shutdown();cls.server.server_close();cls.thread.join()
+ def tearDownClass(cls):cls.server.shutdown();cls.server.server_close();cls.thread.join();server.STORE=cls.old_store;cls.temp.cleanup()
  def get(self,path):
   with urllib.request.urlopen(self.url+path,timeout=5) as r:return r.read()
  def post(self,path,obj):

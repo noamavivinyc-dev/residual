@@ -6,7 +6,7 @@ An AI market researcher that discovers a creative opportunity by looking outside
 ## 90-second pitch
 **0–15s — Problem:** Creative teams are drowning in AI-generated market reports. Search systems optimize for relevance; they tend to look where everyone else looks. A report that sounds convincing is not evidence that somebody wants the product.
 
-**15–35s — Demonstration:** Ask Sideways how an independent vintage seller can reduce uncertainty at purchase. With the same six source reads as a direct-relevance strategy, our curated example explores aviation asset records and measurement standards. It finds an idea the baseline misses: a fit record that can travel with a garment through multiple resales. The graph is a trace of decisions, not decorative AI reasoning.
+**15–35s — Demonstration:** Ask Sideways how an independent vintage seller can reduce uncertainty at purchase. With the same six source reads as a direct-relevance strategy, our curated example explores aviation asset records and measurement standards. It finds an idea the baseline misses: a fit record that can travel with a garment through multiple resales. The trail is a trace of decisions, not decorative AI reasoning.
 
 **35–50s — Kill the bad idea:** Digital product passports already exist in fashion. Sideways surfaces the prior art instead of calling it an invention. The narrower hypothesis is that standardized, seller-verified fit information improves the value of a resale listing enough to justify the extra work. That is untested.
 
@@ -26,7 +26,7 @@ An AI market researcher that discovers a creative opportunity by looking outside
 
 **Why not an ordinary research agent?** Research planning here has a persistent curiosity frontier, explicit adversarial searches and decision-oriented branches. Both variants have the same call caps, and we report actual token usage. We haven't independently proven the new strategy is generally better.
 
-**What is Flashpoint's role?** It is the evidence-generation layer for the drafted instrument and real/synthetic studies. The direct adapter is optional and untested against real credentials; the documented MCP draft interface is also exportable to an authenticated client.
+**What is Flashpoint's role?** It is the evidence-generation layer for the drafted instrument and real/synthetic studies. The direct adapter is installed and tested with a mocked MCP session; authenticated creation awaits event credentials. The draft brief also exports to an existing authenticated client.
 
 **Why this example?** Fit uncertainty is a recognizable creative/e-commerce problem, and fashion passports provide real prior art that forces a narrower hypothesis. It is an illustrative case, not a claim of a novel commercial breakthrough.
 
