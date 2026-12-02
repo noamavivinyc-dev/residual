@@ -1,0 +1,56 @@
+{
+  "research_provenance": "authored rehearsal",
+  "experiment": {
+    "title": "The garment fit record",
+    "objective": "How can independent vintage fashion sellers turn fit uncertainty into a creative commercial opportunity?",
+    "hypothesis": "Test a portable, seller-verified fit record with a consistent measurement convention that survives resale. Do not claim to have invented digital product passports.",
+    "evidence_ids": [
+      "E1",
+      "E5",
+      "E6"
+    ],
+    "audience": "Adults who considered buying vintage clothing online in the last 90 days.",
+    "variants": {
+      "A": "Vintage wool jacket • size M • $85 • standard seller measurements",
+      "B": "Vintage wool jacket • size M • $85 • verified fit record with dated measurements transferable to your next listing"
+    },
+    "primary_metric": "Binary, voluntary concept opt-in after randomized monadic exposure (not a purchase or actual conversion).",
+    "design": "One response per eligible participant; 1:1 random assignment; identical price, visual assets, offer, exposure and CTA except the tested concept. Collect the binary outcome before preference questions. Do not exclude observations after seeing outcomes.",
+    "baseline_rate": 0.2,
+    "minimum_lift": 0.1,
+    "target_per_arm": 294,
+    "alpha": 0.05,
+    "power": 0.8,
+    "questions": [
+      "Have you considered buying an item in this category in the last 90 days?",
+      "Randomly display A or B, not both.",
+      "Would you opt in to learn more about this concept? Yes / No.",
+      "Optional: What is the biggest concern about this offer?"
+    ],
+    "status": "proposed, not run",
+    "guardrails": "Unpublished draft only until separately approved. Synthetic or simulated responses cannot establish human demand. Collect no contact information in this instrument.",
+    "decision_rule": "At planned sample size, advance if estimated lift reaches the minimum worthwhile lift and the lower 95% confidence bound exceeds zero; deprioritize if the upper bound is below the minimum; otherwise revise. No sequential significance claims.",
+    "experiment_id": "28d114796a5b192d"
+  },
+  "study": {
+    "survey_id": "a050308a-ea14-4415-bbde-2ca1f5e32963",
+    "conversation_id": "01a23497-b9a0-7231-b6e2-86268d748e4f",
+    "public_url": "https://flashpointopinions.com/a050308a-ea14-4415-bbde-2ca1f5e32963",
+    "published": true,
+    "phase": "waiting_for_responses",
+    "response_count": 0,
+    "design_verified": true,
+    "assignment_method": {
+      "type": "RANDOM(2)",
+      "description": "Per-respondent uniform random draw from {1, 2}. Evaluated once at session start (page 1 submit), pinned for the session. Not quota-driven, not deterministic, not sequential. Expects approximately 50/50 split in expectation; actual arm counts will vary by sampling variation as intended by the design.",
+      "balancing_note": "Completion quotas (Variant A: 294, Variant B: 294) cap each arm at target. They do not drive assignment — they stop collection once an arm is full. Expected imbalance from random draw at n=588 is within normal sampling variation for a two-arm RCT."
+    },
+    "provenance": {
+      "source": "open_public_link",
+      "panel_recruited": false,
+      "synthetic_generated": false,
+      "note": "1 session started, 0 completed. The single in-progress response has not reached the end of the survey and is not analysable."
+    }
+  },
+  "human_results": "0 completed; no follow-up drafted; no demand claim."
+}

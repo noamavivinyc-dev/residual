@@ -9,6 +9,8 @@ from flashpoint import submit
 from settings import load_env
 from integrations import configuration, check_connections
 from storage import Store
+from study import perform as perform_study, study_state
+from rehearsal import perform as perform_rehearsal
 
 ROOT = Path(__file__).parent
 STORE = Store(Path(os.environ.get('SIDEWAYS_DATA_DIR', ROOT / 'data')) / 'workspace.sqlite3')
@@ -25,7 +27,7 @@ def validate_run(d):
     if strategy not in ('adaptive','baseline'): raise ValueError('Invalid strategy.')
     if type(budget) is not int or not (2 if mode=='live' else 1)<=budget<=10: raise ValueError('Budget must be an integer from '+('2' if mode=='live' else '1')+' to 10.')
     if mode=='replay' and q!=DEMO: raise ValueError('Curated demo uses its bundled brief. Choose live research for a new question.')
-    if mode=='live' and not configuration()['live']: raise ValueError('Live research needs Anthropic key, model ID and Tavily key in .env.')
+    if mode=='live' and not configuration()['live']: raise ValueError('Live research needs the Anthropic key and enabled model ID in .env.')
     return q,budget,mode,strategy
 
 def run_job(id,d):
@@ -52,13 +54,31 @@ def get_plan(id):
     with LOCK: plan=PLANS.get(id)
     return plan or STORE.get('plan',id)
 
+def run_study_job(id,d):
+    try:
+        def phase(message):
+            with LOCK:JOBS[id].update(status='running',phase=message)
+        if d.get('action')=='solo_rehearsal':perform_rehearsal(STORE,d['session_id'],d.get('create_draft') is True,phase)
+        else:perform_study(STORE,d['session_id'],d['action'],phase)
+        with LOCK:JOBS[id].update(status='complete',phase='Fieldwork response saved',session_id=d['session_id'])
+    except ValueError as e:
+        with LOCK:JOBS[id].update(status='failed',error=str(e)[:300])
+    except Exception:
+        with LOCK:JOBS[id].update(status='failed',error='Flashpoint could not complete this step. Inspect Connections and the saved response before retrying.')
+    finally:
+        with LOCK:DRAFTING.discard('study:'+d['session_id'])
+        ACTIVE.release()
+
 def update_session(id,key,value):
     if id:
         with LOCK:
             session=STORE.get('session',id)
             if not session: raise ValueError('Workspace not found.')
             session[key]=value
-            if key=='experiment': session['analysis']=None;session['receipt']=None
+            if key=='experiment':
+                if session.get('study'):session.setdefault('previous_studies',[]).append(session['study'])
+                session['analysis']=None;session['receipt']=None;session['study']=None
+                session['rehearsal']=None
             STORE.put('session',session,id)
 
 def session_for_plan(session_id,plan_id):
@@ -84,15 +104,16 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
         if path=='/': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
-        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/style.css'):
+        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/study.js','/style.css'):
             file=(ROOT/'static'/path.lstrip('/')).resolve()
             if (ROOT/'static').resolve() in file.parents and file.is_file():
                 return self.reply(file.read_bytes(),kind=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
         if path=='/api/config':
-            load_env();return self.reply({**configuration(),'demo':DEMO,'application':'sideways','version':'3.0'})
+            load_env();return self.reply({**configuration(),'demo':DEMO,'application':'sideways','version':'4.0'})
         if path=='/api/sessions': return self.reply(STORE.sessions())
         if path.startswith('/api/sessions/'):
             s=STORE.get('session',path.rsplit('/',1)[-1])
+            if s:s['study']=study_state(s)
             return self.reply(s if s else {'error':'Workspace not found'},200 if s else 404)
         if path.startswith('/api/jobs/'):
             with LOCK: job=JOBS.get(path.rsplit('/',1)[-1]);job=dict(job) if job else None
@@ -109,6 +130,24 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
             load_env();path=self.path
             if path=='/api/connections': return self.reply(check_connections())
+            if path in ('/api/study','/api/rehearsal'):
+                if path=='/api/rehearsal':d['action']='solo_rehearsal'
+                if d.get('approve') is not True:raise ValueError('Review the fieldwork action before proceeding.')
+                if d.get('action') not in ('draft','continue','verify','publish','review','advance','solo_rehearsal'):raise ValueError('Unknown fieldwork action.')
+                if d['action']=='solo_rehearsal':
+                    if not configuration()['live']:raise ValueError('Connect Anthropic for the solo rehearsal.')
+                    if d.get('create_draft') is True and not configuration()['flashpoint']:raise ValueError('Connect Flashpoint for the follow-up draft.')
+                elif not configuration()['flashpoint']:raise ValueError('Connect Flashpoint first.')
+                session_id=d.get('session_id')
+                if not isinstance(session_id,str) or not STORE.get('session',session_id):raise ValueError('Saved discovery not found.')
+                key='study:'+session_id
+                with LOCK:
+                    if key in DRAFTING:return self.reply({'error':'Fieldwork is already running for this discovery.'},409)
+                    if not ACTIVE.acquire(blocking=False):return self.reply({'error':'Two jobs are running. Wait for one to finish.'},429)
+                    DRAFTING.add(key)
+                    id=uuid.uuid4().hex;JOBS[id]={'status':'queued','phase':'Preparing fieldwork'}
+                EXECUTOR.submit(run_study_job,id,d)
+                return self.reply({'job_id':id},202)
             if path=='/api/jobs':
                 validate_run(d)
                 if not ACTIVE.acquire(blocking=False): return self.reply({'error':'Two research jobs are already running. Wait for one to finish.'},429)
@@ -124,6 +163,8 @@ class Handler(BaseHTTPRequestHandler):
                 q,budget,mode,strategy=validate_run(d)
                 return self.reply((live if mode=='live' else replay)(q,budget,strategy))
             if path=='/api/experiment':
+                with LOCK:
+                    if 'study:'+str(d.get('session_id')) in DRAFTING:return self.reply({'error':'Wait for fieldwork to finish before changing the experiment.'},409)
                 if not isinstance(d.get('idea'),dict): raise ValueError('Choose a hypothesis first.')
                 plan=experiment(str(d['question']),d['idea'],d.get('baseline',.2),d.get('lift',.1))
                 STORE.put('plan',plan,plan['experiment_id'])
@@ -142,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
                     if plan['experiment_id'] in DRAFTING: return self.reply({'error':'A draft request is already in progress for this experiment.'},409)
                     DRAFTING.add(plan['experiment_id'])
                 try:
-                    result=asyncio.run(submit(plan,os.environ['FLASHPOINT_ACCESS_TOKEN']))
+                    result=asyncio.run(submit(plan,os.environ.get('FLASHPOINT_ACCESS_TOKEN')))
                     update_session(d.get('session_id'),'receipt',result)
                 finally:
                     with LOCK: DRAFTING.discard(plan['experiment_id'])

@@ -18,6 +18,8 @@
     const draft = workspace.draft || workspace.experiment;
     const analysis = workspace.analysis;
     const receipt = workspace.receipt;
+    const study = workspace.study;
+    const rehearsal = workspace.rehearsal;
     const plan = draft?.plan;
     const replay = run.mode === 'curated replay';
     const provenance = analysis?.provenance;
@@ -52,6 +54,24 @@
         '- Primary outcome: ' + md(plan.primary_metric), '- Target: ' + md(plan.target_per_arm) + ' participants per arm.',
         '- Baseline: ' + (plan.baseline_rate * 100).toFixed(1) + '%. Minimum worthwhile lift: ' + (plan.minimum_lift * 100).toFixed(1) + ' percentage points.', '',
         'Decision rule: ' + md(plan.decision_rule), '', 'Study design: ' + md(plan.design), '');
+    }
+    if (study?.history?.length) {
+      lines.push('## Flashpoint fieldwork', '',
+        '- Survey: ' + md(study.survey_id || 'not returned'),
+        '- Stage: ' + md(study.phase || 'unknown'),
+        '- Completed responses reported by provider: ' + md(study.response_count ?? study.total_responses ?? 'not checked'),
+        '- Instrument QA: ' + (study.design_verified === true ? 'provider reports verified; inspect the retained QA receipt.' : 'not verified.'),
+        '- Waves retained: ' + md((study.previous_waves?.length || 0) + 1), '',
+        'Fieldwork receipts are retained separately. A published instrument is not evidence of demand. Pilot responses remain exploratory.', '');
+      if (study.followup_rationale) lines.push('Follow-up rationale: ' + md(study.followup_rationale), '');
+    }
+    if (rehearsal) {
+      lines.push('## Solo rehearsal - synthetic data', '',
+        'The following answers were generated locally for fictional personas. They are not human responses or Flashpoint panel observations and cannot establish demand.', '',
+        '- Fictional A opt-ins: ' + md(rehearsal.counts.A.yes) + '/' + md(rehearsal.counts.A.n),
+        '- Fictional B opt-ins: ' + md(rehearsal.counts.B.yes) + '/' + md(rehearsal.counts.B.n),
+        '- Proposed next question: ' + md(rehearsal.followup?.question || 'not prepared'),
+        '- Unpublished rehearsal draft: ' + md(rehearsal.draft?.survey_id || 'not confirmed'), '');
     }
     lines.push('## What changed — and what has not', '');
     if (analysis) {

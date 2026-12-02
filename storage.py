@@ -2,6 +2,7 @@
 import json, sqlite3, uuid
 from pathlib import Path
 from datetime import datetime, timezone
+from contextlib import contextmanager
 
 class Store:
     def __init__(self, path):
@@ -9,8 +10,12 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS records (kind TEXT, id TEXT, body TEXT, updated TEXT, PRIMARY KEY(kind,id))')
+    @contextmanager
     def connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        db=sqlite3.connect(self.path, timeout=10)
+        try:
+            with db:yield db
+        finally:db.close()
     def put(self, kind, obj, id=None):
         id = id or uuid.uuid4().hex
         stamp = datetime.now(timezone.utc).isoformat()

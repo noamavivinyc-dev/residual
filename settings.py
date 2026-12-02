@@ -1,7 +1,8 @@
 """Local, allowlisted .env settings. Never evaluate shell expressions."""
 import os
 from pathlib import Path
-KEYS = ('ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'TAVILY_API_KEY', 'FLASHPOINT_ACCESS_TOKEN')
+KEYS = ('ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'TAVILY_API_KEY', 'FLASHPOINT_ACCESS_TOKEN',
+        'WALLET_ADDRESS', 'WALLET_PRIVATE_KEY', 'FLASHPOINT_MAX_USDC')
 SHELL_KEYS = {key for key in KEYS if os.environ.get(key)}
 
 def load_env(path=None):

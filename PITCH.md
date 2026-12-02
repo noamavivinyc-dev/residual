@@ -16,11 +16,17 @@ Sideways finds an overlooked creative hypothesis, challenges it, and uses Flashp
 
 **1:15–1:50 — Make Flashpoint central.** Show matched creative variants, the audience, binary outcome, sample target and rule fixed before results. Open the actual provider survey/receipt when available; inspect randomization and status. “Sideways decides what to test; Flashpoint is how we obtain the missing human evidence.” If no real survey exists, say that and show the exported brief as a handoff, not a finished integration.
 
-**1:50–2:25 — What did people say or do?** Show the real provider export and reconciled aggregate counts when available. State the source, audience, date and sample size. If below the planned sample, say “exploratory pilot” and show the insufficient-sample decision. If using default or synthetic counts, explicitly say “rehearsal, not respondents” and do not claim demand. Never manufacture a positive finding for the pitch.
+**1:50–2:25 — Solo demonstration.** Show the live survey with its actual completed-response count. Then open **Solo rehearsal**, explicitly say “These 12 fictional answers were generated locally; they do not establish demand,” and show the concerns, the resulting next question, and the separate unpublished Flashpoint rehearsal draft. The feedback path works without claiming human validation.
+
+**When human results exist — What did people say or do?** Show the real provider export and reconciled aggregate counts when available. State the source, audience, date and sample size. If below the planned sample, say “exploratory pilot” and show the insufficient-sample decision. If using default or synthetic counts, explicitly say “rehearsal, not respondents” and do not claim demand. Never manufacture a positive finding for the pitch.
 
 **2:25–2:45 — Show the changed decision.** Open the saved decision, its uncertainty interval and next investigation. Export the decision brief with citations and provenance. Demonstrate that the result can lead to revision or stopping, not only approval.
 
 **2:45–3:00 — Close.** “A useful research agent can tell us what to investigate, which evidence is missing, and when to change our minds. Sideways makes that loop visible, resumable and testable.”
+
+## Current live artifacts
+
+Open `docs/LIVE-VERIFICATION.md` and `docs/examples/` for the actual research output, QA repair and publication record. The live research took about 4.6 minutes; open its saved result during the pitch instead of waiting for a fresh run. The respondent link is real. Do not claim collected human results until they exist.
 
 ## Evidence to have ready
 
@@ -38,7 +44,7 @@ The bundled six-read case explores three conceptual domains versus one and finds
 
 **Why not ask Flashpoint directly?** Sideways adds a persistent discovery frontier, source-linked hypothesis and counterevidence, matched comparison, preregistration and a saved record of what the results changed. Demonstrate those behaviors; don't rely on a feature list.
 
-**What is live?** Identify the actual completed provider calls and distinguish them from replay, configured adapters and mocks. The direct adapter supports one explicitly approved unpublished-draft call; recruiting/outreach and results collection must happen through the authorized event workflow.
+**What is live?** Identify the actual completed provider calls and distinguish them from replay, configured adapters and mocks. The app now supports wallet-backed draft creation, QA, deliberate public-link publication and reading/adapting from actual responses. The published garment-fit-record case began as an authored hypothesis; the separate saved live run is actual research. Human answers and a completed second wave must be identified by their actual current status.
 
 **Why is a small pilot useful?** It demonstrates the evidence pipeline and can reveal design/feasibility problems. It does not replace the planned sample or prove broad market demand.
 

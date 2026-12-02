@@ -86,6 +86,25 @@ class AppTests(unittest.TestCase):
         for counts,note in [({'A':{'n':5,'yes':6},'B':{'n':5,'yes':1}},'source'),({'A':{'n':5,'yes':2},'B':{'n':5,'yes':1}},'')]:
             with self.assertRaises(urllib.error.HTTPError) as err:self.post('/api/analyze',{'experiment_id':p['experiment_id'],'counts':counts,'provenance':'human_reported','source_note':note})
             self.assertEqual(err.exception.code,400)
+    def test_fieldwork_runs_in_background_and_saves_to_its_discovery(self):
+        p=experiment(DEMO,replay()['ideas'][0])
+        server.STORE.put('session',{'adaptive':replay(),'experiment':{'plan':p}},'fieldwork-session')
+        def provider(store,session_id,action,on_phase):
+            on_phase('Reading actual responses')
+            s=store.get('session',session_id);s['study']={'phase':'waiting_for_responses','response_count':0,'history':[]};store.put('session',s,session_id)
+        with patch('server.configuration',return_value={'flashpoint':True}),patch('server.perform_study',provider):
+            job=self.post('/api/study',{'session_id':'fieldwork-session','action':'review','approve':True})['job_id']
+            deadline=time.monotonic()+5
+            while True:
+                result=self.get('/api/jobs/'+job)
+                if result['status'] in ('complete','failed'):break
+                self.assertLess(time.monotonic(),deadline);time.sleep(.01)
+        self.assertEqual(result['status'],'complete')
+        self.assertEqual(self.get('/api/sessions/fieldwork-session')['study']['response_count'],0)
+    def test_fieldwork_requires_review_and_known_action(self):
+        for payload in ({'action':'draft'},{'action':'email-everyone','approve':True}):
+            with self.assertRaises(urllib.error.HTTPError) as err:self.post('/api/study',payload)
+            self.assertEqual(err.exception.code,400)
 
 class ConfigurationTests(unittest.TestCase):
     def test_env_is_allowlisted_not_executed(self):

@@ -1,2 +1,3 @@
-# Only required for optional direct Flashpoint MCP call. Research APIs use stdlib.
-mcp>=1.12,<2
+mcp==1.30.0
+x402[evm,httpx]==2.29.0
+eth-account==0.13.7

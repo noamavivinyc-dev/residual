@@ -1,167 +1,18 @@
-test_flashpoint_sdk_handshake_and_single_draft_call (test_app.AdapterTests.test_flashpoint_sdk_handshake_and_single_draft_call) ... <frozen importlib._bootstrap_external>:784: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10a91ca90>
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_research_wire_contracts (test_app.AdapterTests.test_research_wire_contracts) ... ok
-test_analysis_errors (test_app.AppTests.test_analysis_errors) ... 127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/analyze HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/analyze HTTP/1.1" 400 -
-ok
-test_complete_durable_workflow (test_app.AppTests.test_complete_durable_workflow) ... /opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:2247: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5030>
-  def __init__(self, name, parent):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:2247: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a54e0>
-  def __init__(self, name, parent):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:2247: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5b70>
-  def __init__(self, name, parent):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:2247: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a55d0>
-  def __init__(self, name, parent):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:2247: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a53f0>
-  def __init__(self, name, parent):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/jobs HTTP/1.1" 202 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/jobs/7aea06a95bdc460f8483ce8192dea0b2 HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/jobs/7aea06a95bdc460f8483ce8192dea0b2 HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/sessions/bfb67d9a6b2347dcaef6561f8298cf5b HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/experiment HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/analyze HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/sessions/bfb67d9a6b2347dcaef6561f8298cf5b HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/sessions HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "POST /api/experiment HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:51] "GET /api/sessions/bfb67d9a6b2347dcaef6561f8298cf5b HTTP/1.1" 200 -
-ok
-test_invalid_payloads_are_client_errors (test_app.AppTests.test_invalid_payloads_are_client_errors) ... 127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/jobs HTTP/1.1" 400 -
-ok
-test_non_finite_json_rejected (test_app.AppTests.test_non_finite_json_rejected) ... 127.0.0.1 - - [01/Dec/2026 13:18:52] "POST /api/experiment HTTP/1.1" 400 -
-ok
-test_origin_and_host_boundaries (test_app.AppTests.test_origin_and_host_boundaries) ... 127.0.0.1 - - [01/Dec/2026 13:18:53] "POST /api/run HTTP/1.1" 403 -
-127.0.0.1 - - [01/Dec/2026 13:18:53] "POST /api/run HTTP/1.1" 403 -
-ok
-test_partial_failure_preserves_adaptive (test_app.AppTests.test_partial_failure_preserves_adaptive) ... 127.0.0.1 - - [01/Dec/2026 13:18:53] "POST /api/jobs HTTP/1.1" 202 -
-127.0.0.1 - - [01/Dec/2026 13:18:53] "GET /api/jobs/db9ce326c79a410997e192e9bbaa8c98 HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:53] "GET /api/jobs/db9ce326c79a410997e192e9bbaa8c98 HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:53] "GET /api/sessions/659571abf46a44309b0e6f440d3b7b4f HTTP/1.1" 200 -
-ok
-test_static_assets_and_private_paths (test_app.AppTests.test_static_assets_and_private_paths) ... /opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5030>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a4f40>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a55d0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5f30>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6020>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6200>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a62f0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a63e0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a64d0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6110>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a67a0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6980>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6b60>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6f20>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a7010>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a7100>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a71f0>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5d50>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5300>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6890>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5e40>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6c50>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a6a70>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/mimetypes.py:86: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10c5a5c60>
-  def add_type(self, type, ext, strict=True):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /app.js HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /style.css HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /assets/geist-sans.woff2 HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /.env HTTP/1.1" 404 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /data/workspace.sqlite3 HTTP/1.1" 404 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /assets/../../.env HTTP/1.1" 404 -
-ok
-test_env_is_allowlisted_not_executed (test_app.ConfigurationTests.test_env_is_allowlisted_not_executed) ... ok
-test_no_credentials_does_not_contact_providers (test_app.ConfigurationTests.test_no_credentials_does_not_contact_providers) ... ok
-test_shell_settings_take_precedence (test_app.ConfigurationTests.test_shell_settings_take_precedence) ... ok
-test_empty_session_is_optional_for_cli_compatibility (test_app.SessionIntegrityTests.test_empty_session_is_optional_for_cli_compatibility) ... ok
-test_results_cannot_attach_to_another_experiment (test_app.SessionIntegrityTests.test_results_cannot_attach_to_another_experiment) ... ok
-test_budget_unique (test_engine.EngineTests.test_budget_unique) ... ok
-test_canonical (test_engine.EngineTests.test_canonical) ... ok
-test_case (test_engine.EngineTests.test_case) ... ok
-test_citations_and_parents (test_engine.EngineTests.test_citations_and_parents) ... ok
-test_flashpoint_draft (test_engine.EngineTests.test_flashpoint_draft) ... ok
-test_invalid (test_engine.EngineTests.test_invalid) ... ok
-test_live_audit_and_budget (test_engine.EngineTests.test_live_audit_and_budget) ... ok
-test_bad_counts (test_engine.ValidationTests.test_bad_counts) ... ok
-test_boundaries (test_engine.ValidationTests.test_boundaries) ... ok
-test_human_negative (test_engine.ValidationTests.test_human_negative) ... ok
-test_human_positive (test_engine.ValidationTests.test_human_positive) ... ok
-test_power (test_engine.ValidationTests.test_power) ... ok
-test_provenance (test_engine.ValidationTests.test_provenance) ... ok
-test_small_sample (test_engine.ValidationTests.test_small_sample) ... ok
-test_source_required (test_engine.ValidationTests.test_source_required) ... ok
-test_flashpoint_requires_approval (test_http.HttpTests.test_flashpoint_requires_approval) ... 127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/flashpoint HTTP/1.1" 400 -
-ok
-test_home_config (test_http.HttpTests.test_home_config) ... 127.0.0.1 - - [01/Dec/2026 13:18:54] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "GET /api/config HTTP/1.1" 200 -
-ok
-test_unknown_experiment (test_http.HttpTests.test_unknown_experiment) ... 127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/analyze HTTP/1.1" 400 -
-ok
-test_workflow (test_http.HttpTests.test_workflow) ... 127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/run HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/run HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/experiment HTTP/1.1" 200 -
-127.0.0.1 - - [01/Dec/2026 13:18:54] "POST /api/analyze HTTP/1.1" 200 -
-ok
+Sideways live integration build — December 1, 2026 (Eastern)
 
-----------------------------------------------------------------------
-Ran 33 tests in 4.736s
+Python: 51 tests passed.
+JavaScript decision brief: 5 tests passed.
+JavaScript syntax: app.js and study.js passed node --check.
+Dependency consistency: pip check passed.
+Desktop browser: saved discoveries, fieldwork controls, connection authentication,
+actual survey/publication identifiers, public link and action preview verified.
+Respondent landing page opened; no agent-submitted answer.
+Live research: adaptive and direct-only, 4 searches / 10 model calls each.
+Actual Flashpoint: wallet auth, tool discovery, draft, QA repair, publication,
+response review via background job. Zero completed responses; follow-up withheld.
+Payment reservations: 3 USDC within a 3 USDC ceiling.
+No independent quality benchmark, human demand validation or event submission.
+See docs/LIVE-VERIFICATION.md for exact scope and limitations.
 
-OK
+Solo rehearsal: 12 fictional answers, synthetic-only analysis, adapted questionnaire
+and actual unpublished Flashpoint follow-up draft created. Real survey untouched.

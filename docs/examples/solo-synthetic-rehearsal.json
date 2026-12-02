@@ -1,0 +1,234 @@
+{
+  "provenance": "synthetic_local_model",
+  "label": "SYNTHETIC REHEARSAL — not human feedback",
+  "created_at": "2026-12-02T02:50:56.119419+00:00",
+  "model": "claude-sonnet-4-6",
+  "seed": "1d06212cefc84b7d94bc50623f813b47",
+  "people": [
+    {
+      "id": "S1",
+      "arm": "B",
+      "fictional_profile": "Occasional vintage buyer, careful about measurements and a modest budget."
+    },
+    {
+      "id": "S2",
+      "arm": "B",
+      "fictional_profile": "Frequent secondhand shopper who compares every item to a favorite garment."
+    },
+    {
+      "id": "S3",
+      "arm": "A",
+      "fictional_profile": "Occasional buyer who prioritizes convenient returns over detailed measurements."
+    },
+    {
+      "id": "S4",
+      "arm": "A",
+      "fictional_profile": "Experienced collector who knows that era and cut change the fit."
+    },
+    {
+      "id": "S5",
+      "arm": "A",
+      "fictional_profile": "Adult student buying secondhand online and concerned about total cost."
+    },
+    {
+      "id": "S6",
+      "arm": "A",
+      "fictional_profile": "Remote buyer who distrusts inconsistent seller measurement methods."
+    },
+    {
+      "id": "S7",
+      "arm": "B",
+      "fictional_profile": "Buyer who wants a quick listing and finds lengthy fit information confusing."
+    },
+    {
+      "id": "S8",
+      "arm": "A",
+      "fictional_profile": "Resale shopper who values seller reputation and clear photographs."
+    },
+    {
+      "id": "S9",
+      "arm": "B",
+      "fictional_profile": "Buyer willing to pay for better fit information but skeptical of badges."
+    },
+    {
+      "id": "S10",
+      "arm": "B",
+      "fictional_profile": "Occasional vintage buyer who has previously experienced a poor fit."
+    },
+    {
+      "id": "S11",
+      "arm": "A",
+      "fictional_profile": "Frequent buyer who sees a transferable fit record as extra administrative work."
+    },
+    {
+      "id": "S12",
+      "arm": "B",
+      "fictional_profile": "Secondhand buyer who wants both clear measurements and a simple comparison."
+    }
+  ],
+  "responses": [
+    {
+      "id": "S1",
+      "arm": "B",
+      "yes": true,
+      "concern": "The verified fit record with dated measurements sounds reassuring given my budget — I'd rather not risk a return. Still a little unsure what 'transferable to your next listing' means for me as a buyer, but the measurement verification helps."
+    },
+    {
+      "id": "S2",
+      "arm": "B",
+      "yes": true,
+      "concern": "I always compare items to a garment I own, so having dated, verified measurements gives me something concrete to work with. The transferable record feature feels more seller-facing than buyer-facing, which is slightly confusing."
+    },
+    {
+      "id": "S3",
+      "arm": "A",
+      "yes": false,
+      "concern": "Standard seller measurements don't tell me much about fit, and there's no mention of a return policy. I'd rather have a convenient return option than detailed specs I'm not sure how to use."
+    },
+    {
+      "id": "S4",
+      "arm": "A",
+      "yes": false,
+      "concern": "Standard measurements alone aren't enough for vintage — era and cut matter enormously. I'd want to know the decade, the cut style, and ideally actual body measurements the jacket was made for, not just a size M label."
+    },
+    {
+      "id": "S5",
+      "arm": "A",
+      "yes": false,
+      "concern": "At $85 I'm already stretching my budget. If the measurements turn out to be off and I can't return it easily, that's money I can't recover. Standard seller measurements feel risky without more assurance."
+    },
+    {
+      "id": "S6",
+      "arm": "A",
+      "yes": false,
+      "concern": "Seller measurements vary wildly depending on how they're taken. Without any verification or standardized method noted, I have no way to trust these numbers. This is exactly the kind of listing I'd skip."
+    },
+    {
+      "id": "S7",
+      "arm": "B",
+      "yes": false,
+      "concern": "I just want to see the jacket and buy it quickly. A 'verified fit record with dated measurements transferable to your next listing' sounds like a lot of paperwork. I'm not sure what I'm supposed to do with all that information."
+    },
+    {
+      "id": "S8",
+      "arm": "A",
+      "yes": false,
+      "concern": "I rely on seller reputation and clear photos more than measurement tables. This listing doesn't tell me anything about the seller's track record, and standard measurements without photos of the actual garment laid flat aren't very useful to me."
+    },
+    {
+      "id": "S9",
+      "arm": "B",
+      "yes": true,
+      "concern": "I appreciate that there are actual dated measurements rather than just a size label. I'm a bit skeptical about what 'verified' really means here — verified by whom, and how? If it's just self-reported by the seller, the badge doesn't add much."
+    },
+    {
+      "id": "S10",
+      "arm": "B",
+      "yes": true,
+      "concern": "I've been burned before by vague sizing, so the verified fit record is genuinely appealing. I'd want to understand exactly what measurements are included before committing, but this listing feels more trustworthy than a standard one."
+    },
+    {
+      "id": "S11",
+      "arm": "A",
+      "yes": false,
+      "concern": "Standard measurements are fine for me. I've seen listings with transferable fit records and they just add steps I don't need. This listing is straightforward, but $85 for a vintage wool jacket without more detail on condition feels like a stretch."
+    },
+    {
+      "id": "S12",
+      "arm": "B",
+      "yes": true,
+      "concern": "The verified measurements are helpful, but I'd want them presented simply — chest, shoulders, length — so I can compare quickly. If the fit record is buried in jargon or requires extra steps to read, I might still pass."
+    }
+  ],
+  "counts": {
+    "A": {
+      "n": 6,
+      "yes": 0
+    },
+    "B": {
+      "n": 6,
+      "yes": 5
+    }
+  },
+  "analysis": {
+    "experiment_id": "28d114796a5b192d",
+    "provenance": "synthetic",
+    "source_note": "Locally model-generated fictional personas. Not Flashpoint respondents or human data.",
+    "counts": {
+      "A": {
+        "n": 6,
+        "yes": 0
+      },
+      "B": {
+        "n": 6,
+        "yes": 5
+      }
+    },
+    "rates": {
+      "A": 0.0,
+      "B": 0.8333333333333334
+    },
+    "absolute_lift": 0.8333333333333334,
+    "ci95": [
+      0.27670078323938485,
+      0.969946630588185
+    ],
+    "minimum_lift": 0.1,
+    "planned_sample_reached": false,
+    "decision": "Rehearsal only — no real-world demand conclusion.",
+    "next_research": "Investigate why customers rejected or accepted the differentiated value proposition; compare cost of seller verification with incremental value. Do not optimize on a simulated outcome.",
+    "limitations": "Newcombe-Wilson difference interval assumes independent binomial observations. Imported counts are self-reported and not authenticated; randomization, sample quality, and design integrity require external review. Survey opt-in is not a purchase."
+  },
+  "phase": "draft_received",
+  "followup": {
+    "question": "Does the perceived credibility of 'verified' measurements depend on who or what performs the verification, and does that credibility gap reduce opt-in intent for Variant B?",
+    "rationale": "Multiple fictional respondents in Arm B who opted in (S9, S10) and one who did not (S7) raised the same unresolved ambiguity: the word 'verified' carries weight only if buyers understand the verification source and process. S9 explicitly asked 'verified by whom, and how?' and noted that self-reported seller verification would undermine the badge entirely. S2 flagged that the transferable record felt 'seller-facing rather than buyer-facing,' and S7 rejected the concept partly because the language felt like administrative overhead rather than a buyer benefit. These fictional concerns shift the investigation from whether a fit record increases opt-in to whether the credibility mechanism behind 'verified' is legible and trusted enough to drive that lift. This is a structural ambiguity in the concept framing, not a confirmed market effect. Humans must validate whether this credibility gap exists in real buyer populations before any design or messaging decisions are made.",
+    "questions": [
+      "When a vintage clothing listing says measurements are 'verified,' what would make that verification feel trustworthy to you — for example, a named third party, a standardized method description, photographic evidence, or something else?",
+      "If a seller's fit record showed the specific measurements taken (such as chest, shoulder width, and length), the date they were taken, and a brief description of how they were measured, how much would that change your confidence in the listing compared to a standard size label alone?",
+      "When you see a feature described as transferable to a future listing, do you think of that primarily as a benefit for you as a buyer, primarily as a benefit for the seller, or equally useful to both — and does that framing affect how appealing the listing feels?"
+    ]
+  },
+  "receipt": {
+    "meta": null,
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"conversation_id\": \"01a234a9-c1ae-74f2-ae95-27bd35a82437\",\n  \"task_id\": \"01a234a9-c1ae-74f2-ae95-27cf25ee313f\",\n  \"task_name\": \"surveys_agent\",\n  \"status\": \"completed\",\n  \"result\": {\n    \"conversation_id\": \"01a234a9-c1ae-74f2-ae95-27bd35a82437\",\n    \"survey_id\": \"a179cbb9-6d2a-4e22-a3ec-35866a83af0b\",\n    \"iterations\": 9,\n    \"usage\": {\n      \"input_tokens\": 18,\n      \"output_tokens\": 2771,\n      \"cache_creation_input_tokens\": 20743,\n      \"cache_read_input_tokens\": 940840\n    },\n    \"final_text\": \"I'll create the draft, add the consent/framing transition and all three questions, then run the survey check. No publishing, no distribution, no sample.Good — survey created. Now I'll add the preamble block and question block simultaneously.Now I'll add all three questions to the main block.All four items in. Running the check now.Clean — 0 blockers, 0 errors. The two findings are both expected for this draft:\\n\\n- **Warning — No quotas:** Intentional. This draft will never be published or fielded, so no quota plan is needed.\\n- **Recommendation — Defender is off:** A bot-screening add-on relevant only when real respondents are being recruited. Not applicable here.\\n\\n---\\n\\nHere is everything you requested:\\n\\n---\\n\\n### Draft created\\n\\n| Field | Value |\\n|---|---|\\n| **survey_id** | `a179cbb9-6d2a-4e22-a3ec-35866a83af0b` |\\n| **status** | `draft` |\\n| **version** | 1 |\\n| **QA result** | 0 blockers · 0 errors · 1 warning (no quotas — expected) · 1 recommendation (Defender — not applicable) |\\n\\n---\\n\\n### Full questionnaire\\n\\n---\\n\\n**Block A — Preamble**\\n\\n> **Before you begin — please read**\\n>\\n> This is a concept-research prototype. It has not been published or fielded with real participants. It was drafted to support future human validation of ideas that emerged from an internal design exercise.\\n>\\n> **Participation is entirely voluntary.** You may stop at any time without consequence.\\n>\\n> **No contact details are collected** at any point in this survey — not your name, email address, or any other identifying information.\\n>\\n> **What this is about:** We are exploring how buyers of vintage clothing think about measurement verification and fit records in online listings. There are no right or wrong answers. We are interested in your honest perspective.\\n>\\n> Responses will be used only for research purposes and will not be linked to your identity.\\n\\n---\\n\\n**Block B — Credibility & Opt-In**\\n\\n**Q1 — Open text (5–300 words)**\\nWhen a vintage clothing listing says measurements are \\\"verified,\\\" what would make that verification feel trustworthy to you?\\n*For example: a named third party, a standardized method description, photographic evidence, or something else — please describe in your own words.*\\n\\n---\\n\\n**Q2 — Single select**\\nIf a seller's fit record showed the specific measurements taken (such as chest, shoulder width, and length), the date they were taken, and a brief description of how they were measured, how much would that change your confidence in the listing compared to a standard size label alone?\\n\\n1. It would increase my confidence a great deal\\n2. It would increase my confidence somewhat\\n3. It would make little or no difference to my confidence\\n4. It would actually decrease my confidence — it would feel like overcomplication\\n5. It depends on other factors — *(write-in)*\\n\\n---\\n\\n**Q3 — Single select**\\nWhen you see a feature described as transferable to a future listing, do you think of that primarily as a benefit for you as a buyer, primarily as a benefit for the seller, or equally useful to both?\\n*Please also consider: does that framing affect how appealing the listing feels to you?*\\n\\n1. Primarily a benefit for me as a buyer\\n2. Primarily a benefit for the seller\\n3. Equally useful to both\\n4. I'm not sure / it's not clear to me what this would mean in practice\\n5. Something else — *(write-in)*\\n\\n---\\n\\nThe survey will remain unpublished. No email, recruitment, sample buy, or platform responses will be generated from it. When you're ready to field it with real participants, say the word and I'll walk through the publication and distribution steps.\"\n  },\n  \"error\": null,\n  \"message_id\": null,\n  \"trace_id\": null,\n  \"traceparent\": null,\n  \"duration_ms\": 53145,\n  \"completed_at\": \"2026-12-02T02:52:03.275911Z\"\n}",
+        "annotations": null,
+        "meta": null
+      }
+    ],
+    "structuredContent": {
+      "conversation_id": "01a234a9-c1ae-74f2-ae95-27bd35a82437",
+      "task_id": "01a234a9-c1ae-74f2-ae95-27cf25ee313f",
+      "task_name": "surveys_agent",
+      "status": "completed",
+      "result": {
+        "conversation_id": "01a234a9-c1ae-74f2-ae95-27bd35a82437",
+        "survey_id": "a179cbb9-6d2a-4e22-a3ec-35866a83af0b",
+        "iterations": 9,
+        "usage": {
+          "input_tokens": 18,
+          "output_tokens": 2771,
+          "cache_creation_input_tokens": 20743,
+          "cache_read_input_tokens": 940840
+        },
+        "final_text": "I'll create the draft, add the consent/framing transition and all three questions, then run the survey check. No publishing, no distribution, no sample.Good — survey created. Now I'll add the preamble block and question block simultaneously.Now I'll add all three questions to the main block.All four items in. Running the check now.Clean — 0 blockers, 0 errors. The two findings are both expected for this draft:\n\n- **Warning — No quotas:** Intentional. This draft will never be published or fielded, so no quota plan is needed.\n- **Recommendation — Defender is off:** A bot-screening add-on relevant only when real respondents are being recruited. Not applicable here.\n\n---\n\nHere is everything you requested:\n\n---\n\n### Draft created\n\n| Field | Value |\n|---|---|\n| **survey_id** | `a179cbb9-6d2a-4e22-a3ec-35866a83af0b` |\n| **status** | `draft` |\n| **version** | 1 |\n| **QA result** | 0 blockers · 0 errors · 1 warning (no quotas — expected) · 1 recommendation (Defender — not applicable) |\n\n---\n\n### Full questionnaire\n\n---\n\n**Block A — Preamble**\n\n> **Before you begin — please read**\n>\n> This is a concept-research prototype. It has not been published or fielded with real participants. It was drafted to support future human validation of ideas that emerged from an internal design exercise.\n>\n> **Participation is entirely voluntary.** You may stop at any time without consequence.\n>\n> **No contact details are collected** at any point in this survey — not your name, email address, or any other identifying information.\n>\n> **What this is about:** We are exploring how buyers of vintage clothing think about measurement verification and fit records in online listings. There are no right or wrong answers. We are interested in your honest perspective.\n>\n> Responses will be used only for research purposes and will not be linked to your identity.\n\n---\n\n**Block B — Credibility & Opt-In**\n\n**Q1 — Open text (5–300 words)**\nWhen a vintage clothing listing says measurements are \"verified,\" what would make that verification feel trustworthy to you?\n*For example: a named third party, a standardized method description, photographic evidence, or something else — please describe in your own words.*\n\n---\n\n**Q2 — Single select**\nIf a seller's fit record showed the specific measurements taken (such as chest, shoulder width, and length), the date they were taken, and a brief description of how they were measured, how much would that change your confidence in the listing compared to a standard size label alone?\n\n1. It would increase my confidence a great deal\n2. It would increase my confidence somewhat\n3. It would make little or no difference to my confidence\n4. It would actually decrease my confidence — it would feel like overcomplication\n5. It depends on other factors — *(write-in)*\n\n---\n\n**Q3 — Single select**\nWhen you see a feature described as transferable to a future listing, do you think of that primarily as a benefit for you as a buyer, primarily as a benefit for the seller, or equally useful to both?\n*Please also consider: does that framing affect how appealing the listing feels to you?*\n\n1. Primarily a benefit for me as a buyer\n2. Primarily a benefit for the seller\n3. Equally useful to both\n4. I'm not sure / it's not clear to me what this would mean in practice\n5. Something else — *(write-in)*\n\n---\n\nThe survey will remain unpublished. No email, recruitment, sample buy, or platform responses will be generated from it. When you're ready to field it with real participants, say the word and I'll walk through the publication and distribution steps."
+      },
+      "error": null,
+      "message_id": null,
+      "trace_id": null,
+      "traceparent": null,
+      "duration_ms": 53145,
+      "completed_at": "2026-12-02T02:52:03.275911Z"
+    },
+    "isError": false
+  },
+  "draft": {
+    "conversation_id": "01a234a9-c1ae-74f2-ae95-27bd35a82437",
+    "status": "completed",
+    "survey_id": "a179cbb9-6d2a-4e22-a3ec-35866a83af0b"
+  },
+  "provider_text": "I'll create the draft, add the consent/framing transition and all three questions, then run the survey check. No publishing, no distribution, no sample.Good — survey created. Now I'll add the preamble block and question block simultaneously.Now I'll add all three questions to the main block.All four items in. Running the check now.Clean — 0 blockers, 0 errors. The two findings are both expected for this draft:\n\n- **Warning — No quotas:** Intentional. This draft will never be published or fielded, so no quota plan is needed.\n- **Recommendation — Defender is off:** A bot-screening add-on relevant only when real respondents are being recruited. Not applicable here.\n\n---\n\nHere is everything you requested:\n\n---\n\n### Draft created\n\n| Field | Value |\n|---|---|\n| **survey_id** | `a179cbb9-6d2a-4e22-a3ec-35866a83af0b` |\n| **status** | `draft` |\n| **version** | 1 |\n| **QA result** | 0 blockers · 0 errors · 1 warning (no quotas — expected) · 1 recommendation (Defender — not applicable) |\n\n---\n\n### Full questionnaire\n\n---\n\n**Block A — Preamble**\n\n> **Before you begin — please read**\n>\n> This is a concept-research prototype. It has not been published or fielded with real participants. It was drafted to support future human validation of ideas that emerged from an internal design exercise.\n>\n> **Participation is entirely voluntary.** You may stop at any time without consequence.\n>\n> **No contact details are collected** at any point in this survey — not your name, email address, or any other identifying information.\n>\n> **What this is about:** We are exploring how buyers of vintage clothing think about measurement verification and fit records in online listings. There are no right or wrong answers. We are interested in your honest perspective.\n>\n> Responses will be used only for research purposes and will not be linked to your identity.\n\n---\n\n**Block B — Credibility & Opt-In**\n\n**Q1 — Open text (5–300 words)**\nWhen a vintage clothing listing says measurements are \"verified,\" what would make that verification feel trustworthy to you?\n*For example: a named third party, a standardized method description, photographic evidence, or something else — please describe in your own words.*\n\n---\n\n**Q2 — Single select**\nIf a seller's fit record showed the specific measurements taken (such as chest, shoulder width, and length), the date they were taken, and a brief description of how they were measured, how much would that change your confidence in the listing compared to a standard size label alone?\n\n1. It would increase my confidence a great deal\n2. It would increase my confidence somewhat\n3. It would make little or no difference to my confidence\n4. It would actually decrease my confidence — it would feel like overcomplication\n5. It depends on other factors — *(write-in)*\n\n---\n\n**Q3 — Single select**\nWhen you see a feature described as transferable to a future listing, do you think of that primarily as a benefit for you as a buyer, primarily as a benefit for the seller, or equally useful to both?\n*Please also consider: does that framing affect how appealing the listing feels to you?*\n\n1. Primarily a benefit for me as a buyer\n2. Primarily a benefit for the seller\n3. Equally useful to both\n4. I'm not sure / it's not clear to me what this would mean in practice\n5. Something else — *(write-in)*\n\n---\n\nThe survey will remain unpublished. No email, recruitment, sample buy, or platform responses will be generated from it. When you're ready to field it with real participants, say the word and I'll walk through the publication and distribution steps."
+}

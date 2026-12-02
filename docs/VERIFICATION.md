@@ -1,3 +1,5 @@
+> This file records the earlier offline build. Current live integrations, tests and limitations are documented in [LIVE-VERIFICATION.md](LIVE-VERIFICATION.md).
+
 # Sideways verification — December 1, 2026
 
 ## Automated checks

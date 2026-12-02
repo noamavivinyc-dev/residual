@@ -1,11 +1,18 @@
 {
   "original_archive": "Sideways_Hackathon_V2.zip",
   "archive_sha256": "f376e241bf7d2a6a6d41548977bfea60a6d8ec729cb3c672a3f4536ab01c4d04",
-  "unchanged_files_sha256": {
+  "ui_reference": "Owner-authorized local Ezra AI; see UI-PROVENANCE.md",
+  "original_archive_files_sha256": {
     "engine.py": "bdf33bd6815ac7c06249effc36f3db6ba690a3f32ddd2680c5b7d8cb87c907f0",
     "validation.py": "d1f7f9793c4bd76e2bf9cf61773d107ce53125c3185e1abd0fd3edb1cf348ae4",
     "flashpoint.py": "01fcb77bd86e290b33b79da58eb2253cf17bff91433c85e9948e74520aa61419",
     "corpus.json": "3188a5be47a1067ab18fc8a1d90ea8b467cb32c95203bc08baea4bf8ba6e1668"
   },
-  "ui_reference": "Owner-authorized local Ezra AI; see UI-PROVENANCE.md"
+  "current_files_sha256": {
+    "engine.py": "52d46840c80fbf62dedeb0386a65a9e2523e1f14f5267ae94895670ac5eec4a5",
+    "validation.py": "d1f7f9793c4bd76e2bf9cf61773d107ce53125c3185e1abd0fd3edb1cf348ae4",
+    "flashpoint.py": "a5d60fc2d2710da3ab7462839fb454d9ff61e0148caf35e2aeb1b5163d07d004",
+    "corpus.json": "3188a5be47a1067ab18fc8a1d90ea8b467cb32c95203bc08baea4bf8ba6e1668"
+  },
+  "changes": "Original scheduler and statistical validation retained. Engine search, MCP integration, local persistence and UI extended for the event credentials and fieldwork loop. Original archive retained separately."
 }

@@ -33,37 +33,40 @@ Research, experiment plans, provenance, decisions and provider receipts are stor
 
 The app adapts the owner's Ezra AI shell, sidebar, locally served Geist fonts, composer and responsive patterns at the owner's request. It adds dedicated Discovery, Evidence and Experiment views, keyboard navigation, reduced-motion support, connection diagnostics, a phone navigation drawer, saved history and JSON import/export. Original Ezra files were not changed. See `docs/UI-PROVENANCE.md` and the included font license.
 
-## Enable live research at the event
+## Live research and the event wallet
 
-No model is required before your event key is available. Copy `.env.example` to `.env` if needed, then edit **your local `.env`**:
+Event credentials are configured locally in `.env` (permissions 0600; excluded from Git and submission ZIPs). Anthropic's native web search uses the same event key, so Tavily is optional. The selected model is `claude-sonnet-4-6`, verified against the account's model list.
 
 ```dotenv
-ANTHROPIC_API_KEY=YOUR_EVENT_KEY
-ANTHROPIC_MODEL=YOUR_ENABLED_MODEL_ID
-TAVILY_API_KEY=YOUR_SEARCH_KEY
-FLASHPOINT_ACCESS_TOKEN=
+ANTHROPIC_API_KEY=your-event-key
+ANTHROPIC_MODEL=claude-sonnet-4-6
+WALLET_ADDRESS=your-public-address
+WALLET_PRIVATE_KEY=your-private-key
+FLASHPOINT_MAX_USDC=3
 ```
 
-Open **Connections → Check connections**. Configuration reloads without restarting. Checks authenticate Anthropic using its model listing and Flashpoint using MCP tool discovery; they generate no model output or surveys. Tavily is exercised by the first live research search. A configured status alone is not verification.
+Open **Connections → Check connections** for read-only Anthropic model and Flashpoint tool-discovery checks. Choose **Live research** for arbitrary questions. With native search, a budget of four searches permits ten model calls per strategy: four planning calls, four search calls, synthesis and audit. Comparison runs both strategies. Actual tokens, search requests and duration are recorded.
 
-Choose **Live research**, enter an unfamiliar brief and start with four searches. With comparison on, both strategies run: a six-search budget permits 12 searches and 16 model calls total. Actual input/output tokens and duration appear in the comparison. Research runs in a background job with phase updates, survives a page reload, and saves the result when complete. Running jobs cannot survive a server restart; completed discoveries can. A failed baseline does not discard completed adaptive research.
+## Real Flashpoint fieldwork
 
-## Flashpoint
+The **Human feedback loop** in Experiment uses the official MCP server at `https://api.flashpoint.ai/mcp` directly. The wallet signs a namespaced challenge to obtain a short-lived JWT. The x402 SDK handles per-call USDC payment on Base. Keys and JWTs stay on the backend. Payments are limited to exact Base USDC, $0.60 per call and the configured cumulative ceiling (3 USDC locally). A file-locked journal reserves authorizations before signing; reservations conservatively include attempts that may not settle.
 
-Official references: [API](https://docs.flashpoint.ai/api-reference), [connection setup](https://docs.flashpoint.ai/connect-mcp), [authentication](https://docs.flashpoint.ai/authentication).
+1. **Create survey draft** sends the saved plan; **Continue unpublished draft** handles a provider plan-review step when needed.
+2. **Check instrument** inspects the actual stored assignment, reachable paths and readiness findings. Publication remains disabled until the provider returns `design_verified: true`.
+3. **Publish survey** requests a voluntary public response link. Flashpoint may require a second confirmation; the app preserves that conversation. No emails or paid sample are sent.
+4. Share the public link with willing, eligible participants. Browser/agent-generated answers must never be passed off as human responses.
+5. **Read responses & adapt** requests actual completed response data. With no completed human responses it waits. With human-source responses it asks Flashpoint to identify the evidence gap and create one unpublished follow-up draft. Raw provider receipts remain inspectable; inspect its source/counts and design before proceeding.
+6. **Use follow-up draft** advances the current wave while retaining prior waves. The new instrument requires its own QA before publication.
 
-The simplest event workflow uses **Copy Flashpoint brief** with an existing authenticated MCP client. The exported JSON is a `tools/call` envelope for `tool_survey` with a natural-language `brief`.
+Fieldwork jobs run in the background, survive a browser refresh and save results locally. A server restart interrupts an in-flight job; completed records survive. The app cannot guarantee provider behavior or verify someone's humanity from an API label. A small pilot is exploratory and does not satisfy the preregistered powered sample.
 
-For the optional direct adapter:
+**Executed live:** authenticated research, cited native web searches, wallet authentication/tool discovery, creation and repair of a real draft, and public-link publication. The initial provider build incorrectly assigned every respondent to B; inspection caught the defect and the provider reports repairing it with `RANDOM(2)`. See `docs/LIVE-VERIFICATION.md` for IDs, exact scope and remaining respondent-dependent work.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-live-lock.txt
-```
+## Solo entry: rehearse without other participants
 
-Set an authorized **MCP OAuth access token** in `FLASHPOINT_ACCESS_TOKEN`. Use the provider's supported connection flow; a web app token or arbitrary API key is not interchangeable. The package does not automate OAuth enrollment or renewal. Check Connections, review the exact plan, and explicitly create its unpublished draft. The server initializes an MCP session and makes one `tool_survey` call; it never follows a confirmation prompt. Inspect the saved provider response for survey ID, status, randomization and question quality. A receipt is not proof of completed study execution. Repeated requests within the saved discovery return its saved receipt instead of creating another survey.
+In Experiment, **Run solo rehearsal** generates 12 explicitly fictional answers locally using Anthropic (six assigned to each concept), analyzes them with synthetic provenance and uses their concerns to prepare neutral follow-up questions. If Flashpoint is configured, it requests one separate unpublished draft marked `[SYNTHETIC REHEARSAL]`. The actual public survey and its response count are never altered. Re-running a saved rehearsal restores it without new model/provider calls.
 
-The direct adapter was checked against installed MCP SDK 1.30.0 and tested with a mocked session; authenticated survey creation remains pending credentials. No publishing, recruiting, payments or actual human study has occurred.
+This demonstrates the software feedback path when you are working alone. It does not demonstrate human validation, a real respondent panel or measured demand. The source and exports preserve that distinction.
 
 ## Verify
 
@@ -79,12 +82,14 @@ The optional `--probe` makes unauthenticated requests to public provider endpoin
 
 ## Architecture
 
-- `engine.py`: original bounded research scheduler, live reasoning/search, curiosity frontier, deduplication, citation validation and model evidence audit.
+- `engine.py`: bounded research scheduler, now with native Anthropic search, live reasoning/search, curiosity frontier, deduplication, citation validation and model evidence audit.
 - `validation.py`: original deterministic preregistration, sample calculation, Newcombe-Wilson interval and provenance-constrained decision.
-- `flashpoint.py`: original single-call, explicitly approved draft adapter.
+- `flashpoint.py`: MCP connection, draft adapter and wallet-backed calls.
 - `server.py`: localhost API, bounded background jobs, saved workspace and plan/decision handling.
 - `storage.py`: transactional SQLite records. `settings.py`: allowlisted local `.env` parsing. `integrations.py`: configuration and non-generative auth checks.
-- `static/`: no-build browser application with local assets.
+- `wallet.py`: wallet JWTs, exact USDC payment policy and durable authorization ceiling.
+- `study.py`: saved provider conversations, QA/publication and response-driven follow-up drafts.
+- `static/`: no-build browser application with local assets and fieldwork controls.
 - `PITCH.md`, `SUBMISSION.md`: demo script and submission package notes.
 
 ## Evidence and release limits
@@ -93,4 +98,4 @@ The six-read replay explores three conceptual domains versus one for the direct-
 
 The outcome is survey concept opt-in, not actual purchase conversion. Imported human counts are manually reported and need external data/design review. Synthetic and simulated results remain rehearsals. The default normal-approximation sample target tests the specified lift against zero at two-sided alpha .05 and 80% power; it does not demonstrate that the true lift exceeds the minimum worthwhile effect.
 
-This local server has no public authentication, multiuser isolation or deployment quotas. Keep it on localhost. No public deployment or submission has been made. The organizer materials establish December 1–3 and three-minute pitches on December 3, 5–6 p.m. Eastern. Full judging rules, eligibility and the exact submission cutoff still need confirmation; see `docs/EVENT-BRIEF.md`.
+This local server has no public authentication, multiuser isolation or deployment quotas. Keep it on localhost. The app remains local; a Flashpoint respondent survey has been published. No competition submission has been made. The organizer materials establish December 1–3 and three-minute pitches on December 3, 5–6 p.m. Eastern. Full judging rules, eligibility and the exact submission cutoff still need confirmation; see `docs/EVENT-BRIEF.md`.
