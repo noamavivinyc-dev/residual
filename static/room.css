@@ -1,0 +1,29 @@
+/* Full-screen room reveal: neutral dark stage, gray for the sealed AI, blue for the room. */
+body.stage { --stage: #0b0b0c; --stage-2: #18181b; --stage-line: #2a2a2e; --stage-ink: #fafafa; --stage-muted: #a1a1aa; --stage-ai: #d4d4d8; --stage-people: #5b9bff;
+  background: var(--stage); color: var(--stage-ink); min-height: 100dvh; overflow: hidden; }
+.slides { min-height: calc(100dvh - 44px); display: grid; place-items: center; padding: 6vh 7vw; }
+.slide { width: 100%; max-width: 1240px; }
+.slide .eyebrow { font: 500 15px var(--sans); letter-spacing: 0; text-transform: none; color: var(--stage-muted); }
+.slide h1 { font: 600 clamp(40px, 5.4vw, 80px)/1.04 var(--sans); letter-spacing: -.04em; margin: 14px 0 28px; }
+.slide h1 em { color: var(--stage-people); font-style: normal; }
+.slide .q { font: 600 clamp(30px, 3.6vw, 54px)/1.15 var(--sans); letter-spacing: -.03em; margin: 12px 0 44px; max-width: 26em; }
+.slide .url { font: 500 clamp(20px, 2.2vw, 30px) var(--mono); color: var(--stage-ink); background: var(--stage-2); border: 1px solid var(--stage-line); padding: 14px 20px; border-radius: 10px; display: inline-block; word-break: break-all; }
+.slide .hash { font: 13px var(--mono); color: #71717a; word-break: break-all; margin-top: 24px; }
+.reveal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 0 0 30px; }
+.reveal div { border-top: 2px solid var(--stage-line); padding-top: 16px; opacity: .12; transition: opacity .45s ease, transform .45s ease; transform: translateY(6px); }
+.reveal div.on { opacity: 1; transform: none; }
+.reveal b { display: block; font: 600 clamp(64px, 8vw, 128px)/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.reveal span { display: block; margin-top: 10px; font: 16px var(--sans); color: var(--stage-muted); }
+.reveal .ai { border-color: var(--stage-ai); } .reveal .ai b { color: var(--stage-ai); }
+.reveal .people { border-color: var(--stage-people); } .reveal .people b { color: var(--stage-people); }
+.reveal .perceived { border-color: #52525b; } .reveal .perceived b { color: #a1a1aa; }
+.slides svg.dumbbell .track { stroke: #3f3f46; } .slides svg.dumbbell .tick { stroke: #3f3f46; }
+.slides svg.dumbbell .ai { fill: var(--stage); stroke: var(--stage-ai); }
+.slides svg.dumbbell .people { fill: var(--stage-people); stroke: var(--stage); }
+.slides svg.dumbbell .ci { fill: rgba(91, 155, 255, .18); }
+.slides svg.dumbbell .stop-ai { stop-color: #52525b; } .slides svg.dumbbell .stop-people { stop-color: var(--stage-people); }
+.slides svg.dumbbell .perceived { fill: var(--stage); stroke: #a1a1aa; }
+.slide .line { font: 500 clamp(22px, 2.3vw, 32px)/1.35 var(--sans); letter-spacing: -.02em; color: #e4e4e7; max-width: 34em; margin: 0 0 12px; }
+.slide .n { font: 14px var(--sans); color: var(--stage-muted); margin-top: 20px; }
+.stagefoot { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font: 12.5px var(--sans); color: #71717a; border-top: 1px solid #18181b; }
+@media (prefers-reduced-motion: reduce) { .reveal div { transition: none; } }

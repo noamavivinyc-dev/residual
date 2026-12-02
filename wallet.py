@@ -8,13 +8,35 @@ ORIGIN='https://api.flashpoint.ai'
 USDC='0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
 LOCK=threading.RLock()
 TOKEN={}
+PER_CALL_UNITS=600000
+HARD_MAX_USDC=Decimal('250')
+# One explicitly approved payment above the per-call limit (for example a
+# Prolific recruitment quote). Set only by approved_payment(); single use.
+ALLOWANCE={'units':0}
+
+class approved_payment:
+    """Permit exactly one payment of at most `usdc` during this block.
+
+    The person approves the exact quoted amount in the interface first. The
+    cumulative ceiling still applies, and every payment is journaled.
+    """
+    def __init__(self,usdc):
+        units=int(Decimal(str(usdc))*1000000)
+        if not 0<units<=int(HARD_MAX_USDC*1000000):raise ValueError('Approved payment must be between 0 and 250 USDC.')
+        self.units=units
+    def __enter__(self):
+        with LOCK:ALLOWANCE['units']=self.units
+        return self
+    def __exit__(self,*exc):
+        with LOCK:ALLOWANCE['units']=0
+        return False
 
 def journal_path():
     return Path(os.environ.get('SIDEWAYS_DATA_DIR',Path(__file__).parent/'data'))/'wallet-payments.jsonl'
 
 def ceiling():
     cap=Decimal(os.environ.get('FLASHPOINT_MAX_USDC','3'))
-    if not cap.is_finite() or not 0<=cap<=15:raise ValueError('Flashpoint budget must be between 0 and 15 USDC.')
+    if not cap.is_finite() or not 0<=cap<=HARD_MAX_USDC:raise ValueError('Flashpoint budget must be between 0 and 250 USDC.')
     return cap
 
 def budget():
@@ -56,10 +78,15 @@ def token():
         TOKEN.update(address=a.address,value=value,expires=time.time()+3500)
         return value
 
+def allowed_units():
+    with LOCK:return max(PER_CALL_UNITS,ALLOWANCE['units'])
+
 def payment_policy(version,requirements):
-    # Support x402 v1 and v2; authorize only exact USDC on Base, at most $0.60/call.
+    # Support x402 v1 and v2; authorize only exact USDC on Base, at most $0.60/call
+    # unless the person approved one specific larger payment (approved_payment).
+    limit=allowed_units()
     return [r for r in requirements if r.network in ('base','eip155:8453')
-            and r.scheme=='exact' and r.asset.lower()==USDC and 0<int(r.get_amount())<=600000]
+            and r.scheme=='exact' and r.asset.lower()==USDC and 0<int(r.get_amount())<=limit]
 
 async def reserve_payment(context):
     from x402.schemas import AbortResult
@@ -67,6 +94,7 @@ async def reserve_payment(context):
     amount=int(r.get_amount())
     with LOCK:
         if not payment_policy(2,[r]):return AbortResult(reason='Payment outside the research policy.')
+        if amount>PER_CALL_UNITS:ALLOWANCE['units']=0  # the approved larger payment is single use
         row={'at':datetime.now(timezone.utc).isoformat(),'amount_units':amount,
              'network':r.network,'asset':r.asset,'pay_to':r.pay_to}
         path=journal_path();path.parent.mkdir(parents=True,exist_ok=True)

@@ -12,8 +12,84 @@ from storage import Store
 from study import perform as perform_study, study_state
 from rehearsal import perform as perform_rehearsal
 import missions
+from residual import pipeline as residual, fieldwork
 
 ROOT = Path(__file__).parent
+STATIC_FILES = ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css',
+                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js')
+
+def wallet_headroom():
+    """Local spending cap and what is left under it (no secrets)."""
+    try:
+        from wallet import budget
+        b=budget();return {'cap_usdc':float(b['cap_usdc']),'remaining_usdc':float(b['remaining_usdc'])}
+    except Exception:return None
+
+def study_card(r):
+    b=r['body'];waves=b.get('waves') or [];alloc=b.get('allocation') or {}
+    return {'id':r['id'],'kind':b.get('kind'),'objective':b['objective'],'population':b['population'],
+            'stage':b['stage'],'status':b['status'],'updated':r['updated'],'created':b.get('created_at'),
+            'questions':len([q for q in b.get('questions',[]) if not q.get('drilldown') and q.get('kind')!='open']),
+            'asking':len(alloc.get('buy',[])),'answers':sum(w.get('n') or 0 for w in waves),
+            'rehearsal':any(w.get('source')=='rehearsal' for w in waves) or b['objective'].startswith('[REHEARSAL'),
+            'sealed':any(x.get('label')=='baseline' for x in b.get('seals',[])),'edition':bool(b.get('edition')),
+            'spent':round(sum(x.get('usdc') or 0 for x in b.get('spend',[])),2)}
+
+def residual_get(handler,path):
+    """Read-only Residual routes. Returns True when handled."""
+    parts=[p for p in path.split('/') if p]
+    if path=='/': handler.reply((ROOT/'static/residual.html').read_bytes(),kind='text/html');return True
+    if len(parts)==2 and parts[0] in ('eagle','room','s'):
+        page={'eagle':'eagle.html','room':'room.html','s':'residual.html'}[parts[0]]
+        handler.reply((ROOT/'static'/page).read_bytes(),kind='text/html');return True
+    if path=='/api/residual':
+        handler.reply([study_card(r) for r in STORE.records('residual')]);return True
+    if len(parts)>=3 and parts[:2]==['api','residual']:
+        s=STORE.get('residual',parts[2])
+        if not s:handler.reply({'error':'Study not found'},404);return True
+        if len(parts)==4 and parts[3]=='export':handler.reply(residual.public(s),download='residual-'+s['id']+'.json');return True
+        handler.reply({**residual.public(s),'steps':fieldwork.STEPS,'wallet':wallet_headroom()});return True
+    if len(parts)==2 and parts[0]=='sealed' and parts[1].endswith('.json'):
+        file=(ROOT/'sealed'/parts[1]).resolve()
+        if (ROOT/'sealed').resolve() in file.parents and file.is_file():
+            handler.reply(file.read_bytes(),kind='application/json');return True
+    return False
+
+def residual_post(handler,path,d):
+    parts=[p for p in path.split('/') if p]
+    if path=='/api/residual':
+        if not configuration()['live']:raise ValueError('Connect the Anthropic key first; forecasts need the model.')
+        s=residual.create(STORE,d.get('objective') or residual.DEFAULT_OBJECTIVE,
+                          d.get('population') or (residual.ROOM_POPULATION if d.get('kind')=='room' else residual.DEFAULT_POPULATION),
+                          'room' if d.get('kind')=='room' else 'main')
+        census=d.get('census') is True and d.get('approve') is True
+        if census and not configuration()['flashpoint']:raise ValueError('Connect the Flashpoint wallet to fetch Census context.')
+        residual.run_background(STORE,s['id'],'census_prepare' if census else 'prepare')
+        handler.reply({'id':s['id']},202);return True
+    if len(parts)!=4 or parts[:2]!=['api','residual']:return False
+    sid,action=parts[2],parts[3];s=residual.get(STORE,sid)
+    wave=int(d.get('wave',1))
+    if wave not in (1,2):raise ValueError('Wave must be 1 or 2.')
+    if action in ('prepare','learn','edition'):
+        residual.run_background(STORE,sid,action);handler.reply({'id':sid},202);return True
+    if action=='plan':
+        residual.ensure_wave(STORE,s,wave);handler.reply(residual.public(s));return True
+    if action=='rehearse':
+        n=int(d.get('n',50))
+        if not 10<=n<=200:raise ValueError('Rehearse with 10–200 simulated answers.')
+        with residual.RUN_LOCK:residual.rehearse(STORE,s,wave,n)
+        handler.reply(residual.public(s));return True
+    if action=='import':
+        with residual.RUN_LOCK:residual.import_rows(STORE,s,wave,str(d.get('text','')),d.get('source'))
+        handler.reply(residual.public(s));return True
+    if action=='fieldwork':
+        if d.get('approve') is not True:raise ValueError('Approve this paid Flashpoint step first.')
+        if not configuration()['flashpoint']:raise ValueError('Connect the Flashpoint wallet first.')
+        fieldwork.run_background(STORE,sid,d.get('step'),wave,d.get('params') or {})
+        handler.reply({'id':sid},202);return True
+    if action=='acknowledge':
+        fieldwork.acknowledge(STORE,s);handler.reply(residual.public(s));return True
+    raise ValueError('Unknown Residual action.')
 STORE = Store(Path(os.environ.get('SIDEWAYS_DATA_DIR', ROOT / 'data')) / 'workspace.sqlite3')
 PLANS = {}; JOBS = {}; DRAFTING = set(); LOCK = threading.Lock()
 EXECUTOR = ThreadPoolExecutor(max_workers=2)
@@ -105,9 +181,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
-        if path=='/': return self.reply((ROOT/'static/mission.html').read_bytes(),kind='text/html')
+        if residual_get(self,path): return
+        if path=='/missing-edition': return self.reply((ROOT/'static/mission.html').read_bytes(),kind='text/html')
         if path=='/studio': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
-        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css'):
+        if path.startswith('/assets/') or path in STATIC_FILES:
             file=(ROOT/'static'/path.lstrip('/')).resolve()
             if (ROOT/'static').resolve() in file.parents and file.is_file():
                 return self.reply(file.read_bytes(),kind=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
@@ -151,6 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             d=json.loads(self.rfile.read(n),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Non-finite JSON value')))
             if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
             load_env();path=self.path
+            if residual_post(self,path,d): return
             if path=='/api/connections': return self.reply(check_connections())
             if path=='/api/missions':
                 if d.get('approve') is not True:raise ValueError('Approve the bounded synthetic mission first.')

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Residual — ask people only what AI can’t predict</title>
+<meta name="description" content="A market-research agent that forecasts how people will answer, seals its forecasts, and pays real people through Flashpoint only where it expects to be wrong.">
+<link rel="icon" href="/assets/residual.svg">
+<link rel="stylesheet" href="/residual.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Residual home">
+      <svg class="brand-mark" viewBox="0 0 44 20" aria-hidden="true"><line x1="9" y1="10" x2="33" y2="10" class="bm-gap"/><circle cx="9" cy="10" r="6" class="bm-ai"/><circle cx="34" cy="10" r="7.5" class="bm-people"/></svg>
+      <span>Residual</span>
+    </a>
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <nav class="nav-links" id="topnav"></nav>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main id="app" class="app" aria-live="polite"></main>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="confirm" class="confirm">
+  <form method="dialog">
+    <p class="kicker">Needs your approval</p>
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-body"></p>
+    <p class="confirm-cost" id="confirm-cost"></p>
+    <menu>
+      <button value="cancel" class="btn btn-quiet">Cancel</button>
+      <button value="ok" id="confirm-ok" class="btn btn-ink">Approve</button>
+    </menu>
+  </form>
+</dialog>
+<dialog id="drawer" class="drawer" aria-label="Start a new study"></dialog>
+<script src="/charts.js"></script>
+<script src="/residual.js"></script>
+</body>
+</html>

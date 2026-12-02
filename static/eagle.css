@@ -1,0 +1,42 @@
+/* The Residual: a concept newspaper section. Newspaper type, neutral paper, one blue for real people. */
+body.paper { background: #f4f4f5; }
+.page { max-width: 1080px; margin: 32px auto 80px; padding: 36px 48px 56px; background: #fff; color: #0b0b0c; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 16, 20, .04), 0 20px 50px -30px rgba(16, 16, 20, .18); }
+.concept { display: flex; justify-content: space-between; gap: 16px; font: 500 12px var(--sans); color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.concept a { text-decoration: none; color: var(--ink-2); }
+.concept a:hover { color: var(--ink); }
+.masthead { text-align: center; padding: 34px 0 20px; border-bottom: 4px double #0b0b0c; }
+.masthead h1 { font: 700 clamp(46px, 7.4vw, 92px)/.95 var(--serif); letter-spacing: -.03em; margin: 0; }
+.masthead p { font: italic 400 19px/1.45 var(--serif); color: var(--ink-2); margin: 14px auto 0; max-width: 40em; }
+.dateline { display: flex; justify-content: space-between; font: 500 12px var(--sans); letter-spacing: .02em; padding: 9px 0; border-bottom: 1px solid #0b0b0c; color: var(--ink-2); }
+.lead { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; padding: 34px 0; border-bottom: 1px solid var(--line-2); }
+.lead h2 { font: 700 clamp(32px, 4.2vw, 50px)/1.04 var(--serif); letter-spacing: -.015em; margin: 8px 0 14px; }
+.kicker { font: 600 11.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dek { font: 400 19px/1.5 var(--serif); color: var(--ink-2); margin: 0; }
+.figure { background: #fafafa; border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 14px; }
+.figure .question { font: 500 14.5px/1.45 var(--sans); margin: 0 0 12px; color: var(--ink); }
+.bignums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 6px; }
+.bignums div { border-top: 2px solid currentColor; padding-top: 8px; }
+.bignums b { display: block; font: 600 36px/1 var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.bignums span { display: block; margin-top: 4px; font: 12px var(--sans); color: var(--muted); }
+.bignums .ai { color: var(--ink); }
+.bignums .people { color: var(--people); }
+.bignums .perceived { color: var(--faint); }
+.figure .fine { font: 12px var(--sans); color: var(--muted); margin: 10px 0 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+.story { padding: 28px 28px 26px 0; border-bottom: 1px solid var(--line-2); }
+.story:nth-child(even) { padding: 28px 0 26px 28px; border-left: 1px solid var(--line-2); }
+.story h3 { font: 700 26px/1.12 var(--serif); margin: 8px 0 10px; letter-spacing: -.01em; }
+.story .dek { font-size: 17px; margin-bottom: 16px; }
+.quotes { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.quotes li { font: italic 16px/1.45 var(--serif); padding-left: 14px; border-left: 2px solid var(--people); color: var(--ink-2); }
+.boxes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; padding: 32px 0 0; }
+.box { border: 1px solid var(--line-2); border-radius: 6px; padding: 18px 20px; }
+.box h4 { font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 10px; color: var(--muted); }
+.box p, .box li { font: 15px/1.55 var(--serif); margin: 0 0 8px; }
+.box ul { padding-left: 18px; margin: 0; }
+.box code { font: 11px var(--mono); word-break: break-all; }
+.invite { margin: 28px 0 0; padding: 22px 26px; background: #0b0b0c; color: #fafafa; border-radius: 6px; font: 400 21px/1.45 var(--serif); }
+.invite small { display: block; font: 13px var(--sans); color: #a1a1aa; margin-top: 8px; }
+@media (max-width: 860px) { .lead, .grid, .boxes { grid-template-columns: 1fr; } .story:nth-child(even) { padding-left: 0; border-left: 0; } .page { margin: 0; padding: 24px 18px 60px; border: 0; border-radius: 0; } .bignums b { font-size: 28px; } }
+@media print { .concept a, .banner { display: none; } body.paper { background: #fff; } .page { box-shadow: none; border: 0; margin: 0; } }
+body.paper .banner { top: 0; }
