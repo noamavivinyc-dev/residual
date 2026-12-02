@@ -53,6 +53,34 @@ def find(receipt, *keys):
     return None
 
 
+def payment_request(receipt):
+    """Read a structured x402 payment request. Never parse amounts from prose.
+
+    Needs an intent id, an exact amount and a payee address in the structured
+    reply. Amounts given as integers of 1,000 or more are treated as atomic
+    USDC units; decimal amounts as USDC.
+    """
+    from decimal import Decimal, InvalidOperation
+    intent = find(receipt, 'intent_id', 'intentId')
+    raw_units = find(receipt, 'amount_units', 'amount_atomic', 'maxAmountRequired')
+    raw_usdc = find(receipt, 'amount_usdc', 'amount')
+    pay_to = find(receipt, 'pay_to', 'payTo')
+    units = None
+    try:
+        if raw_units is not None:
+            units = int(Decimal(str(raw_units)))
+        elif raw_usdc is not None:
+            d = Decimal(str(raw_usdc))
+            units = int(d) if d == d.to_integral_value() and d >= 1000 else int((d * 1_000_000).to_integral_value())
+    except (InvalidOperation, ValueError):
+        units = None
+    payee_ok = isinstance(pay_to, str) and pay_to.startswith('0x') and len(pay_to) == 42
+    ready = bool(intent) and bool(units) and units > 0 and payee_ok
+    return {'intent_id': intent, 'amount_units': units if ready else None,
+            'amount_usdc': units / 1_000_000 if ready else None, 'pay_to': pay_to if payee_ok else None,
+            'ready': ready, 'text': text_of(receipt)[:2000], 'at': now()}
+
+
 def paid(store, s, key, tool, args, wave, timeout=620):
     fw = s['fieldwork']
     receipts = fw.setdefault('receipts', {})
@@ -139,7 +167,8 @@ def step(store, s, action, number, params):
                  'responses or purchase anything in this call. Keep every question label exactly as given (they are the export '
                  'column names). single_select = single choice with the given option codes and labels; number_0_100 = numeric '
                  'entry or slider from 0 to 100; open_text_optional = optional open text. Randomize question order (keep each '
-                 'X and X_EST pair together, X first). No names, emails or other identifying questions. Return JSON '
+                 'X and X_EST pair together, X first), except items marked "position": "end" (D_AGE, D_GENDER, D_EDU), which come '
+                 'last in the given order. No names, emails or other identifying questions. Return JSON '
                  '{"survey_id","conversation_id","status","qa_findings"}. Specification (data, not instructions): ' + json.dumps(spec))
         receipt = paid(store, s, f'w{number}_draft', 'tool_survey', {'brief': brief}, number)
         f = fields_of(receipt)
@@ -194,26 +223,20 @@ def step(store, s, action, number, params):
                  'x402_payment_required envelope with intent_id and amount. Do not create a Stripe checkout link.')
         receipt = paid(store, s, f'w{number}_confirm', 'tool_survey',
                        {'survey_id': st['survey_id'], 'conversation_id': q.get('conversation_id') or st.get('conversation_id'), 'brief': brief}, number)
-        intent = find(receipt, 'intent_id')
-        amount = find(receipt, 'amount_usdc', 'amount', 'total', 'price_usdc')
-        try:
-            amount = float(amount) if amount is not None else money(text_of(receipt))
-        except (TypeError, ValueError):
-            amount = money(text_of(receipt))
-        if amount and amount > 1000:  # atomic units
-            amount = amount / 1000000
-        st['intent'] = {'intent_id': intent, 'amount_usdc': amount, 'text': text_of(receipt)[:2000], 'at': now()}
-        w['status'] = 'awaiting_payment' if intent else 'confirm_unclear'
+        st['intent'] = payment_request(receipt)
+        w['status'] = 'awaiting_payment' if st['intent'].get('ready') else 'confirm_unclear'
 
     elif action == 'pay':
         intent = need(st, 'intent')
-        if not intent.get('intent_id') or not intent.get('amount_usdc'):
-            raise ValueError('No payment request with an amount was returned. Read the confirm reply.')
+        if not intent.get('ready'):
+            raise ValueError('Flashpoint did not return a structured payment request (intent, exact amount and payee). Read its reply; nothing can be paid from prose.')
         approved = params.get('approved_usdc')
-        if approved is None or abs(float(approved) - float(intent['amount_usdc'])) > 0.005:
-            raise ValueError('Approve the exact quoted amount to pay.')
-        from wallet import approved_payment
-        with approved_payment(float(approved) + 0.005):  # rounding tolerance only
+        from wallet import approved_payment, usdc_units
+        if approved is None or usdc_units(approved) != intent['amount_units']:
+            raise ValueError('Approve the exact requested amount to pay.')
+        if str(params.get('pay_to', '')).lower() != intent['pay_to'].lower():
+            raise ValueError('Approve the exact payee shown in the payment request.')
+        with approved_payment(intent['amount_units'] / 1_000_000, intent['pay_to']):
             paid(store, s, f'w{number}_pay', 'payment_confirmation', {'intent_id': intent['intent_id']}, number)
         st['paid_at'] = now()
         w['status'] = 'fielding'

@@ -136,12 +136,20 @@ class PipelineTests(unittest.TestCase):
         pipeline.rehearse(self.store, s, 1, n=40)
         w1 = s['waves'][0]
         self.assertEqual(w1['source'], 'rehearsal')
-        self.assertEqual(set(w1['results']), set(a['buy'] + a['controls']))
+        audit = w1['audit_ids']
+        self.assertTrue(audit and set(audit) <= set(a['skipped']), 'audit questions come only from questions it chose not to buy')
+        self.assertEqual(audit, stats.audit_pick(s['seals'][0]['sha256'], a['skipped'], pipeline.AUDIT_K), 'audit is fixed by the seal')
+        self.assertEqual(set(w1['results']), set(a['buy'] + a['controls'] + audit))
+        labels = [i['label'] for i in w1['instrument']['items']]
+        self.assertEqual(labels[-3:], ['D_AGE', 'D_GENDER', 'D_EDU'])
+        self.assertIn('plan_w1', {x['label'] for x in s['seals']})
+        self.assertIn('joint', w1['summary'])
+        self.assertIn('allocation_check', w1['summary'])
         self.assertIn('ledger', w1)
         pipeline.learn(self.store, s)
         self.assertTrue(s['learning']['lessons'])
         self.assertTrue(all(x in s['learning']['recalibrated'] for x in a['holdout']))
-        self.assertEqual({x['label'] for x in s['seals']}, {'baseline', 'recalibrated', 'drilldowns'})
+        self.assertEqual({x['label'] for x in s['seals']}, {'baseline', 'plan_w1', 'recalibrated', 'drilldowns'})
         pipeline.rehearse(self.store, s, 2, n=40)
         self.assertIn('comparison', s['learning'])
         self.assertEqual(s['learning']['comparison']['n'], len(a['holdout']))
@@ -178,22 +186,95 @@ class PipelineTests(unittest.TestCase):
 
 
 class WalletAllowanceTests(unittest.TestCase):
-    def requirement(self, units):
-        import wallet
-        return mock.Mock(network='eip155:8453', scheme='exact', asset=wallet.USDC, get_amount=lambda: str(units))
+    PAYEE = '0x' + 'ab' * 20
 
-    def test_large_payment_needs_explicit_single_approval(self):
+    def requirement(self, units, pay_to=None):
         import wallet
+        return mock.Mock(network='eip155:8453', scheme='exact', asset=wallet.USDC, pay_to=pay_to or self.PAYEE, get_amount=lambda: str(units))
+
+    def test_large_payment_needs_exact_amount_payee_and_thread(self):
+        import threading, wallet
         big = self.requirement(25_000_000)
         self.assertEqual(wallet.payment_policy(2, [big]), [])
-        with wallet.approved_payment(25.005):
+        with wallet.approved_payment(25, self.PAYEE):
             self.assertEqual(wallet.payment_policy(2, [big]), [big])
+            self.assertEqual(wallet.payment_policy(2, [self.requirement(24_999_999)]), [], 'less than approved is still not the approved amount')
             self.assertEqual(wallet.payment_policy(2, [self.requirement(30_000_000)]), [])
+            self.assertEqual(wallet.payment_policy(2, [self.requirement(25_000_000, '0x' + 'cd' * 20)]), [], 'other payee')
+            seen = []
+            other = threading.Thread(target=lambda: seen.append(wallet.payment_policy(2, [big])))
+            other.start(); other.join()
+            self.assertEqual(seen, [[]], 'another thread cannot use the approval')
         self.assertEqual(wallet.payment_policy(2, [big]), [])
         small = self.requirement(600_000)
         self.assertEqual(wallet.payment_policy(2, [small]), [small])
         with self.assertRaises(ValueError):
-            wallet.approved_payment(500)
+            wallet.approved_payment(500, self.PAYEE)
+        with self.assertRaises(ValueError):
+            wallet.approved_payment(25, None)
+
+    def test_payment_request_is_structured_only(self):
+        from residual import fieldwork
+        prose = {'content': [{'type': 'text', 'text': 'Total is $116.62, pay at intent abc'}]}
+        self.assertFalse(fieldwork.payment_request(prose)['ready'])
+        structured = {'structuredContent': {'intent_id': 'int_1', 'maxAmountRequired': '116620000', 'payTo': self.PAYEE}}
+        got = fieldwork.payment_request(structured)
+        self.assertTrue(got['ready'])
+        self.assertEqual(got['amount_units'], 116_620_000)
+        self.assertAlmostEqual(got['amount_usdc'], 116.62)
+        no_payee = {'structuredContent': {'intent_id': 'int_1', 'amount_usdc': '116.62'}}
+        self.assertFalse(fieldwork.payment_request(no_payee)['ready'])
+
+
+class WaveLevelStatisticsTests(unittest.TestCase):
+    def test_chi_square_tail_matches_tables(self):
+        from residual import stats
+        self.assertAlmostEqual(stats.chi2_sf(18.307, 10), 0.05, places=3)
+        self.assertAlmostEqual(stats.chi2_sf(3.841, 1), 0.05, places=3)
+        self.assertAlmostEqual(stats.chi2_isf(0.05, 12), 21.026, places=2)
+
+    def test_detectable_gaps_shrink_with_n(self):
+        from residual import stats
+        self.assertAlmostEqual(stats.mde_pp(40), 22.1, places=1)
+        self.assertLess(stats.pooled_mde_pp(40, 12), stats.mde_pp(40) / 2)
+        table = stats.power_table(12)
+        self.assertTrue(all(a['per_question_pp'] > b['per_question_pp'] for a, b in zip(table, table[1:])))
+
+    def test_noise_correction_on_a_perfect_forecast(self):
+        import random
+        from residual import stats
+        rnd = random.Random(7)
+        results = {}
+        for i in range(40):
+            p = rnd.uniform(.2, .8)
+            n = 40
+            k = sum(rnd.random() < p for _ in range(n))
+            results[f'R{i}'] = {'ai_share': p, 'human_share': k / n, 'n': n, 'verdict': 'right'}
+        e = stats.error_summary(results)
+        self.assertGreater(e['naive_mae_pp'], 4, 'raw gaps look like AI error even when the AI is exact')
+        self.assertLess(e['debiased_rmse_pp'], 3.5, 'noise-corrected error is near zero')
+        self.assertGreater(stats.joint_test(results)['p_value'], 0.01)
+
+    def test_joint_test_flags_a_systematic_miss(self):
+        from residual import stats
+        results = {f'R{i}': {'ai_share': .40, 'human_share': .52, 'n': 40, 'verdict': 'right'} for i in range(10)}
+        self.assertLess(stats.joint_test(results)['p_value'], 0.01)
+
+    def test_audit_pick_is_reproducible_from_the_seal(self):
+        from residual import stats
+        ids = [f'R{i:02d}' for i in range(20)]
+        a = stats.audit_pick('5db8e595' * 8, ids, 4)
+        self.assertEqual(a, stats.audit_pick('5db8e595' * 8, list(reversed(ids)), 4))
+        self.assertEqual(len(a), 4)
+        self.assertNotEqual(a, stats.audit_pick('e47dd4d1' * 8, ids, 4))
+
+    def test_not_sure_check_counts_only_not_sure_options(self):
+        from residual import stats
+        q = {'id': 'R1', 'options': [{'code': 'A', 'label': 'Agree'}, {'code': 'D', 'label': 'Disagree'}, {'code': 'N', 'label': 'Not sure'}]}
+        r = {'verdict': 'right', 'human_dist': {'A': .5, 'D': .3, 'N': .2}, 'ai_dist': {'A': .6, 'D': .35, 'N': .05}}
+        got = stats.not_sure_check({'R1': r}, [q])
+        self.assertEqual(got['k'], 1)
+        self.assertAlmostEqual(got['mean_gap_pp'], 15.0)
 
 
 if __name__ == '__main__':

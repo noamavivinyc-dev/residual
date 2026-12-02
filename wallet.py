@@ -11,24 +11,35 @@ TOKEN={}
 PER_CALL_UNITS=600000
 HARD_MAX_USDC=Decimal('250')
 # One explicitly approved payment above the per-call limit (for example a
-# Prolific recruitment quote). Set only by approved_payment(); single use.
-ALLOWANCE={'units':0}
+# Prolific recruitment quote). Set only by approved_payment(): bound to the
+# calling thread, the exact amount and the payee, and single use.
+ALLOWANCE={'units':0,'thread':None,'pay_to':None}
+PAY_LOCK=threading.Lock()
+
+def usdc_units(usdc):
+    """Exact atomic USDC units (6 decimals) for a decimal amount."""
+    return int((Decimal(str(usdc))*1000000).to_integral_value())
 
 class approved_payment:
-    """Permit exactly one payment of at most `usdc` during this block.
+    """Permit exactly one payment of exactly `usdc` to `pay_to` during this block.
 
-    The person approves the exact quoted amount in the interface first. The
-    cumulative ceiling still applies, and every payment is journaled.
+    The person approves that amount and payee in the interface first. Only the
+    thread that opened the block can use it, only one such block can be open at
+    a time, the cumulative ceiling still applies, and every payment is journaled.
     """
-    def __init__(self,usdc):
-        units=int(Decimal(str(usdc))*1000000)
+    def __init__(self,usdc,pay_to):
+        units=usdc_units(usdc)
         if not 0<units<=int(HARD_MAX_USDC*1000000):raise ValueError('Approved payment must be between 0 and 250 USDC.')
-        self.units=units
+        if not isinstance(pay_to,str) or not pay_to.startswith('0x') or len(pay_to)!=42:
+            raise ValueError('An approved payment needs the exact payee address from the payment request.')
+        self.units=units;self.pay_to=pay_to.lower()
     def __enter__(self):
-        with LOCK:ALLOWANCE['units']=self.units
+        if not PAY_LOCK.acquire(timeout=5):raise ValueError('Another approved payment is in progress.')
+        with LOCK:ALLOWANCE.update(units=self.units,thread=threading.get_ident(),pay_to=self.pay_to)
         return self
     def __exit__(self,*exc):
-        with LOCK:ALLOWANCE['units']=0
+        with LOCK:ALLOWANCE.update(units=0,thread=None,pay_to=None)
+        PAY_LOCK.release()
         return False
 
 def journal_path():
@@ -78,15 +89,23 @@ def token():
         TOKEN.update(address=a.address,value=value,expires=time.time()+3500)
         return value
 
-def allowed_units():
-    with LOCK:return max(PER_CALL_UNITS,ALLOWANCE['units'])
+def approved_for_this_call():
+    """The open approval, if this thread opened it; otherwise None."""
+    with LOCK:
+        if ALLOWANCE['units'] and ALLOWANCE['thread']==threading.get_ident():return dict(ALLOWANCE)
+    return None
 
 def payment_policy(version,requirements):
-    # Support x402 v1 and v2; authorize only exact USDC on Base, at most $0.60/call
-    # unless the person approved one specific larger payment (approved_payment).
-    limit=allowed_units()
-    return [r for r in requirements if r.network in ('base','eip155:8453')
-            and r.scheme=='exact' and r.asset.lower()==USDC and 0<int(r.get_amount())<=limit]
+    # Support x402 v1 and v2; authorize only exact USDC on Base, at most $0.60/call,
+    # unless the person approved one specific larger payment: then only that exact
+    # amount, to that exact payee, from the thread that holds the approval.
+    grant=approved_for_this_call()
+    def ok(r):
+        if r.network not in ('base','eip155:8453') or r.scheme!='exact' or r.asset.lower()!=USDC:return False
+        amount=int(r.get_amount())
+        if 0<amount<=PER_CALL_UNITS:return True
+        return bool(grant) and amount==grant['units'] and str(getattr(r,'pay_to','')).lower()==grant['pay_to']
+    return [r for r in requirements if ok(r)]
 
 async def reserve_payment(context):
     from x402.schemas import AbortResult
@@ -94,7 +113,7 @@ async def reserve_payment(context):
     amount=int(r.get_amount())
     with LOCK:
         if not payment_policy(2,[r]):return AbortResult(reason='Payment outside the research policy.')
-        if amount>PER_CALL_UNITS:ALLOWANCE['units']=0  # the approved larger payment is single use
+        if amount>PER_CALL_UNITS:ALLOWANCE.update(units=0,thread=None,pay_to=None)  # single use
         row={'at':datetime.now(timezone.utc).isoformat(),'amount_units':amount,
              'network':r.network,'asset':r.asset,'pay_to':r.pay_to}
         path=journal_path();path.parent.mkdir(parents=True,exist_ok=True)

@@ -14,7 +14,7 @@
   const DEFAULT_POPULATION = 'Adults (18+) living in Massachusetts';
   const ZONE = { private_vs_perceived: 'Private vs. perceived', this_month: 'This month', local_particulars: 'Local detail', homogenized: 'Contested', control: 'Control' };
   const VERDICT = { confidently_wrong: 'AI confidently wrong', wrong: 'AI wrong', right: 'AI right, within noise', too_few: 'Too few answers', no_answers: 'No answers' };
-  const DECISION = { buy: 'Asking people', hold: 'Held out', control: 'Control', skip: 'Trusting the AI' };
+  const DECISION = { buy: 'Asking people', hold: 'Held out', control: 'Control', audit: 'Random audit', skip: 'Trusting the AI' };
   const STEP_NAME = { draft: 'Build the survey', qa: 'Check the survey', quote: 'Prolific quote', confirm: 'Accept the quote', pay: 'Pay', publish: 'Publish the link', read: 'Read answers', demographics: 'Census context' };
 
   /* ---------- helpers ---------- */
@@ -52,6 +52,17 @@
     return day(iso);
   }
   const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+  const fmtP = p => p == null ? '—' : p < 0.001 ? '< 0.001' : p < 0.01 ? p.toFixed(3) : p.toFixed(2);
+  function powerAt(s, n) {
+    const table = s.power && s.power.table;
+    if (!table || !n) return null;
+    return table.reduce((best, row) => Math.abs(row.n - n) < Math.abs(best.n - n) ? row : best, table[0]);
+  }
+  function powerLine(s, n) {
+    const r = powerAt(s, n);
+    if (!r) return '';
+    return `With ${n} people: each question can confirm a gap of about ${Math.round(r.per_question_pp)} points or more; all ${s.power.k} questions together can detect an average gap of about ${Math.round(r.all_questions_pp)} points.`;
+  }
 
   async function api(path, body) {
     const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -329,8 +340,9 @@
     const qs = Object.fromEntries(s.questions.map(q => [q.id, q]));
     const core = s.questions.filter(q => !q.drilldown && q.kind !== 'open');
     const a = Object.assign({ buy: [], holdout: [], controls: [], skipped: [], scores: {} }, s.allocation || {});
-    const decision = id => a.buy.includes(id) ? 'buy' : a.holdout.includes(id) ? 'hold' : a.controls.includes(id) ? 'control' : 'skip';
     const w1 = s.waves.find(w => w.number === 1), w2 = s.waves.find(w => w.number === 2);
+    const audit = (w1 && w1.audit_ids) || [];
+    const decision = id => a.buy.includes(id) ? 'buy' : a.holdout.includes(id) ? 'hold' : a.controls.includes(id) ? 'control' : audit.includes(id) ? 'audit' : 'skip';
     const fw = s.fieldwork || {};
     return {
       qs, core, a, decision, w1, w2, fw1: fw.wave1 || {}, fw2: fw.wave2 || {},
@@ -454,7 +466,7 @@
       { key: 'read', name: 'Read the room’s answers', desc: 'Pulls the answers back and scores the sealed forecast.', done: read, repeat: true, result: fw.last_read ? `${fw.last_read.rows} answers at ${clock(fw.last_read.at)}` : null });
     else steps.push(
       { key: 'quote', name: 'Get a Prolific quote', desc: 'Massachusetts adults on Prolific. A quote only — nothing is charged for the sample.', done: !!q, repeat: true, result: q ? `${q.n} people · ${money(q.amount_usd)}${q.amount_usd ? ` · ${money(q.amount_usd / q.n)} each` : ''}` : null },
-      { key: 'confirm', name: 'Accept the quote', desc: 'Returns an exact payment request for the sample.', done: !!fw.intent, result: fw.intent ? (fw.intent.amount_usdc ? `Payment request: ${money(fw.intent.amount_usdc)}` : 'Read Flashpoint’s reply') : null },
+      { key: 'confirm', name: 'Accept the quote', desc: 'Returns an exact, structured payment request for the sample: amount and payee.', done: !!fw.intent, result: fw.intent ? (fw.intent.ready ? `Payment request: ${money(fw.intent.amount_usdc)} to ${fw.intent.pay_to.slice(0, 6)}…${fw.intent.pay_to.slice(-4)}` : 'No structured payment request — read Flashpoint’s reply') : null },
       { key: 'pay', name: 'Pay from the agent’s wallet', desc: 'Only the exact requested amount, and only after you approve it on screen.', done: !!fw.paid_at, result: fw.paid_at ? `Paid ${when(fw.paid_at)}` : null },
       { key: 'read', name: 'Read the answers', desc: 'Pulls the answers back from Flashpoint and scores the sealed forecast.', done: read, repeat: true, result: fw.last_read ? `${fw.last_read.rows} answers at ${clock(fw.last_read.at)}` : null });
     let marked = false;
@@ -464,7 +476,7 @@
 
   async function paidStep(s, step, wave, params = {}) {
     const what = (s.steps || {})[step] || STEP_NAME[step] || step;
-    const cost = step === 'pay' ? `Exact amount: ${money(params.approved_usdc)} USDC from the agent’s wallet.` : 'One Flashpoint call, about $0.50, paid from the agent’s wallet. Every authorization is logged.';
+    const cost = step === 'pay' ? `Exact amount: ${money(params.approved_usdc)} USDC from the agent’s wallet to ${params.pay_to}.` : 'One Flashpoint call, about $0.50, paid from the agent’s wallet. Every authorization is logged.';
     const ok = await confirmStep({ title: STEP_NAME[step] || 'Run a paid step', body: what, cost, ok: step === 'pay' ? 'Pay ' + money(params.approved_usdc) : 'Approve and run' });
     if (!ok) return;
     act(() => api(`/api/residual/${s.id}/fieldwork`, { step, wave, approve: true, params }), 'Sent to Flashpoint — this can take a few minutes.');
@@ -498,13 +510,15 @@
       out.title = 'Accept the Prolific quote';
       out.body = `Flashpoint quoted ${money(fw.quote.amount_usd)} for ${fw.quote.n} Massachusetts adults${fw.quote.amount_usd ? ` (${money(fw.quote.amount_usd / fw.quote.n)} each)` : ''}. Accepting returns an exact payment request; you approve that amount before anything is paid.`;
       out.btn = ['Accept the quote', () => paidStep(s, 'confirm', n)];
+      const pl = powerLine(s, fw.quote.n);
+      if (pl) out.body += ' ' + pl;
       if (wallet && fw.quote.amount_usd && wallet.remaining_usdc < fw.quote.amount_usd) out.block = `Paying for the sample needs a wallet top-up first. The wallet has ${money(wallet.remaining_usdc)} left under its ${money(wallet.cap_usdc)} cap.`;
     }
     if (st.key === 'pay') {
-      const amt = fw.intent && fw.intent.amount_usdc;
+      const amt = fw.intent && fw.intent.ready ? fw.intent.amount_usdc : null;
       out.title = 'Pay for the sample';
       out.cost = amt ? `Exact amount · ${money(amt)} USDC` : 'Waiting for the payment request';
-      out.btn = [amt ? 'Pay ' + money(amt) : 'Pay', () => paidStep(s, 'pay', n, { approved_usdc: amt }), !amt];
+      out.btn = [amt ? 'Pay ' + money(amt) : 'Pay', () => paidStep(s, 'pay', n, { approved_usdc: amt, pay_to: fw.intent.pay_to }), !amt];
       if (wallet && amt && wallet.remaining_usdc < amt) out.block = `The wallet has ${money(wallet.remaining_usdc)} left under its cap. Top it up and raise FLASHPOINT_MAX_USDC before paying.`;
     }
     if (st.key === 'quote') out.btn = ['Get a quote for 50', () => paidStep(s, 'quote', n, { n: 50 })];
@@ -568,7 +582,7 @@
       h('h3', {}, 'Where the AI expects to be wrong'),
       h('p', { class: 'sub' }, 'Every question, placed by how unsure the AI is and how much its three separate forecasts disagree. It pays people for the top right, holds some back to test learning, and keeps controls where it should be right. Hover a dot to read the question.'),
       wrap,
-      h('div', { class: 'legend' }, ['buy', 'hold', 'control', 'skip'].map(k => h('span', {}, h('i', { class: k }), DECISION[k]))),
+      h('div', { class: 'legend' }, ['buy', 'hold', 'control', 'audit', 'skip'].filter(k => k !== 'audit' || pts.some(p => p.cls === 'audit')).map(k => h('span', {}, h('i', { class: k }), DECISION[k]))),
       h('p', { class: 'method' }, d.a.method || ''));
   }
 
@@ -598,10 +612,10 @@
     if (!d.core.length) return h('div', { class: 'empty' }, h('h3', {}, 'No questions yet'), h('p', {}, s.status === 'running' ? 'The agent is designing them now.' : 'Design and predict to start.'));
     const counts = { all: d.core.length };
     for (const q of d.core) counts[d.decision(q.id)] = (counts[d.decision(q.id)] || 0) + 1;
-    const filters = h('div', { class: 'filters' }, [['all', 'All questions'], ['buy', DECISION.buy], ['hold', DECISION.hold], ['control', 'Controls'], ['skip', DECISION.skip]]
+    const filters = h('div', { class: 'filters' }, [['all', 'All questions'], ['buy', DECISION.buy], ['hold', DECISION.hold], ['control', 'Controls'], ['audit', 'Random audits'], ['skip', DECISION.skip]]
       .filter(([k]) => k === 'all' || counts[k])
       .map(([k, label]) => h('button', { class: 'chip' + (ui.filter === k ? ' on' : ''), onclick: () => { ui.filter = k; render(current); } }, label, h('b', {}, counts[k] || 0))));
-    const order = { buy: 0, hold: 1, control: 2, skip: 3 };
+    const order = { buy: 0, hold: 1, control: 2, audit: 3, skip: 4 };
     const score = q => (d.a.scores[q.id] || {}).score || 0;
     const rows = d.core.filter(q => ui.filter === 'all' || d.decision(q.id) === ui.filter)
       .sort((x, y) => order[d.decision(x.id)] - order[d.decision(y.id)] || score(y) - score(x))
@@ -627,7 +641,18 @@
   /* ---------- Fieldwork ---------- */
   function fieldworkPanel(s, d) {
     if (!s.allocation) return h('div', { class: 'empty' }, h('h3', {}, 'Fieldwork starts after the seal'), h('p', {}, 'The agent has to commit to its forecasts before it may ask anyone.'));
-    const blocks = [waveBlock(s, d, 1)];
+    const blocks = [];
+    const fw1 = d.fw1;
+    if (!d.room && d.w1 && !(d.w1.audit_ids || []).length && !(d.w1.rows || []).length && !fw1.intent && !fw1.paid_at) {
+      blocks.push(h('div', { class: 'panel panel-pad revise' },
+        h('div', {}, h('p', { class: 'kicker' }, 'Recommended before paying'), h('h3', {}, 'Revise wave 1: add random audits and demographics'),
+          h('p', { class: 'sub' }, 'Adds four questions the agent chose not to buy, picked at random from the seal’s hash, so the results can show whether it really knows where it is wrong. Adds age, gender and education so the opt-in Prolific sample can be compared with Census figures. Seals the analysis plan first. Free here; the survey then has to be rebuilt and checked in Flashpoint (about $1.50 of calls).')),
+        h('button', { class: 'btn btn-ink', disabled: s.status === 'running', onclick: async () => {
+          if (!(await confirmStep({ title: 'Revise wave 1?', body: 'The current plan and the Flashpoint draft are kept on record but replaced. Nothing is charged now.', cost: '', ok: 'Revise wave 1' }))) return;
+          act(() => api(`/api/residual/${s.id}/replan`, { wave: 1 }), 'Wave 1 revised and its analysis plan sealed');
+        } }, 'Revise wave 1')));
+    }
+    blocks.push(waveBlock(s, d, 1));
     if (!d.room && s.learning && s.learning.recalibrated) blocks.push(waveBlock(s, d, 2));
     return h('div', { class: 'stack' }, blocks);
   }
@@ -656,11 +681,12 @@
     const cls = st.state === 'now' ? 'btn-people' : 'btn-quiet';
     const side = [];
     if (st.key === 'pay') {
-      const amt = fw.intent && fw.intent.amount_usdc;
-      if (!st.done) side.push(h('button', { class: 'btn btn-sm ' + cls, disabled: !amt || busy, onclick: () => paidStep(s, 'pay', n, { approved_usdc: amt }) }, amt ? 'Pay ' + money(amt) : 'Pay'));
+      const amt = fw.intent && fw.intent.ready ? fw.intent.amount_usdc : null;
+      if (!st.done) side.push(h('button', { class: 'btn btn-sm ' + cls, disabled: !amt || busy, onclick: () => paidStep(s, 'pay', n, { approved_usdc: amt, pay_to: fw.intent.pay_to }) }, amt ? 'Pay ' + money(amt) : 'Pay'));
       side.push(h('span', { class: 'price' }, amt ? 'Exact amount' : 'After the request'));
     } else if (st.key === 'quote') {
-      const input = h('input', { type: 'number', min: 5, max: 150, value: fw.quote ? fw.quote.n : 50, 'aria-label': 'Number of people' });
+      const input = h('input', { type: 'number', min: 5, max: 200, value: fw.quote ? fw.quote.n : 50, 'aria-label': 'Number of people' });
+      input.addEventListener('input', () => { const el = input.closest('.tstep').querySelector('.power'); if (el) el.textContent = powerLine(s, Number(input.value)); });
       side.push(h('div', { class: 'row' }, input, h('button', { class: 'btn btn-sm ' + cls, disabled: busy, onclick: () => paidStep(s, 'quote', n, { n: Number(input.value) }) }, st.done ? 'Re-quote' : 'Get quote')));
       side.push(h('span', { class: 'price' }, '≈ $0.50 per call'));
     } else if (st.key === 'publish' && !fw.public_url && (s.fieldwork.log || []).some(l => l.key === `w${n}_publish`)) {
@@ -674,6 +700,7 @@
       h('span', { class: 'node' }, st.done ? icon(I.check) : String(i + 1)),
       h('div', {}, h('h4', {}, st.name), h('p', {}, st.desc),
         st.result ? h('div', { class: 'result' }, icon(I.check), st.result) : null,
+        st.key === 'quote' && s.power ? h('p', { class: 'power' }, powerLine(s, fw.quote ? fw.quote.n : 50)) : null,
         st.key === 'quote' && fw.quote ? quoteBreak(fw.quote) : null),
       h('div', { class: 'side' }, side));
   }
@@ -745,20 +772,36 @@
     const misses = rs.filter(r => r.verdict === 'wrong' || r.verdict === 'confidently_wrong');
     const l = w.ledger || {};
     const rehearsal = w.source === 'rehearsal';
-    const headline = misses.length
-      ? [`The sealed AI missed `, h('em', {}, `${misses.length} of ${rs.length}`), ' questions.']
-      : [`The sealed AI held up on all ${rs.length} questions`, rehearsal ? h('em', {}, ' — as it should.') : '.'];
-    const k = [[w.n, 'answers', ''], [misses.length, 'real misses after noise control', 'people'], [(l.surprise_bits || 0).toFixed(1), 'bits of information the AI didn’t have', 'ai']];
+    const jointSig = w.summary && w.summary.joint && w.summary.joint.p_value != null && w.summary.joint.p_value < 0.05;
+    const errPts = w.summary && w.summary.error && w.summary.error.debiased_rmse_pp;
+    const headline = jointSig
+      ? ['The sealed AI is off by about ', h('em', {}, `${Math.round(errPts)} points`), ' on these questions.']
+      : misses.length
+        ? ['The sealed AI missed ', h('em', {}, `${misses.length} of ${rs.length}`), ' questions.']
+        : ['No reliable gap between the sealed AI and these answers', rehearsal ? h('em', {}, ' — as it should be.') : '.'];
+    const sum = w.summary || {}, err = sum.error || {}, joint = sum.joint || {};
+    const k = [[w.n, 'answers', '']];
+    if (err.k) k.push([`${err.debiased_rmse_pp} pts`, 'average AI error, with sampling noise removed', 'ai']);
+    if (joint.k) k.push([`p ${fmtP(joint.p_value).startsWith('<') ? '' : '= '}${fmtP(joint.p_value)}`, `joint test across all ${joint.k} questions`, '']);
+    k.push([misses.length, 'single questions confirmed as misses', 'people']);
     if (l.controls) k.push([`${l.controls_ai_right} / ${l.controls}`, 'controls the AI got right', '']);
     const kpis = h('div', { class: 'kpis' }, k.map(([v, t, c]) => h('div', { class: 'kpi ' + c }, h('b', {}, v), h('span', {}, t))));
     kpis.style.setProperty('--n', k.length);
+    const method = err.k ? h('p', { class: 'method' },
+      `The raw average gap is ${err.naive_mae_pp} points, but with ${w.n} answers per question, sampling noise alone would produce about ${err.noise_mae_pp}. `,
+      sum.per_question_mde_pp ? `One question on its own can only confirm a gap of about ${Math.round(sum.per_question_mde_pp)} points or more; the joint test detects an average gap of about ${Math.round(sum.all_questions_mde_pp)}. ` : '',
+      'Single-question misses use exact binomial tests with false-discovery control at q = 0.10. ',
+      sum.not_sure && sum.not_sure.k ? `Pre-specified check: across ${sum.not_sure.k} questions with a “Not sure” option, people chose it ${sum.not_sure.mean_gap_pp} points ${sum.not_sure.mean_gap_pp >= 0 ? 'more' : 'less'} often than the AI predicted (sign test p ${fmtP(sum.not_sure.sign_test_p).startsWith('<') ? '' : '= '}${fmtP(sum.not_sure.sign_test_p)}).` : '') : null;
     return h('section', {},
       h('div', { class: 'res-head' },
         h('div', {}, h('p', { class: 'kicker' }, `Wave ${w.number} · `, h('span', { class: 'tag ' + (rehearsal ? 'rehearsal' : 'real') }, w.source_label)),
           h('h2', {}, headline),
           rehearsal ? h('p', { class: 'muted' }, 'Rehearsal answers are drawn from the AI’s own forecast, so a correct pipeline reports no misses. This is the null test.') : null),
         legend(rs.some(r => r.perceived && r.perceived.mean != null))),
-      kpis,
+      kpis, method,
+      sum.allocation_check && sum.allocation_check.asked.k && sum.allocation_check.audit_and_controls.k ? h('div', { class: 'panel panel-pad allocheck' },
+        h('h3', {}, 'Does the agent know where it is wrong?'),
+        h('p', { class: 'sub' }, `Noise-corrected error on the ${sum.allocation_check.asked.k} questions it paid for: ${sum.allocation_check.asked.debiased_rmse_pp} pts. On ${sum.allocation_check.audit_and_controls.k} random audits and controls: ${sum.allocation_check.audit_and_controls.debiased_rmse_pp} pts. If the agent's judgement is good, the first number is larger. With this few questions, treat it as a directional check.`)) : null,
       h('div', { class: 'rlist' }, rs.map(r => rRow(d.qs[r.id], r))));
   }
   function rRow(q, r) {
@@ -806,8 +849,9 @@
       h('div', {}, h('p', { class: 'kicker' }, `${L.lessons.length} lessons from wave 1`), h('ul', { class: 'lessons' }, L.lessons.map(x => h('li', {}, h('div', {}, x.lesson, h('small', {}, 'Rests on ' + x.evidence_ids.join(', '))))))),
       h('div', { class: 'stack' },
         c && c.n ? h('div', { class: 'panel panel-pad' }, h('h3', {}, 'Did it learn?'),
-          h('p', { class: 'verdict-line' }, better ? 'Yes, on these questions.' : 'Not on these questions.'),
-          h('p', { class: 'sub' }, `Average error on ${c.n} held-out questions, before and after the lessons. Better on ${c.improved} of ${c.n}.`),
+          h('p', { class: 'verdict-line' }, !better ? 'Not on these questions.' : c.sign_test_p != null && c.sign_test_p < 0.05 ? 'Yes, on these questions.' : 'Slightly, not yet reliably.'),
+          h('p', { class: 'sub' }, `Average error on ${c.n} held-out questions, before and after the lessons. Better on ${c.improved} of ${c.n} (sign test p ${c.sign_test_p != null ? '= ' + fmtP(c.sign_test_p) : 'n/a'}).`),
+          c.exploratory ? h('p', { class: 'method' }, `Exploratory: ${c.n} questions is too few to show learning reliably. Both forecasts are scored against the same answers, so sampling noise cancels in the comparison but not in either error on its own.`) : null,
           C.errorPair(c.baseline_mae_pp, c.recalibrated_mae_pp, Math.max(c.baseline_mae_pp, c.recalibrated_mae_pp, 1))) : null,
         d.recal ? sealCard(d.recal, 'Re-forecasts sealed before wave 2', 'So the improvement can’t be fitted after the fact.') : null,
         L.drilldowns && L.drilldowns.length ? h('div', { class: 'panel panel-pad' }, h('h3', {}, 'New questions it wants to ask'), h('ul', { class: 'real-list' }, L.drilldowns.map(x => h('li', {}, icon(I.no), h('span', {}, x.text))))) : null));

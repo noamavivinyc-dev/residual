@@ -349,12 +349,32 @@ def prepare(store, s):
 
 # ----------------------------------------------------------- instruments ---
 
-def instrument(s, question_ids, title):
+AUDIT_K = 4
+# Asked last, in a fixed order, so an opt-in sample can be compared with (and
+# weighted to) Census margins for the population. No identifying questions.
+DEMOGRAPHICS = [
+    {'label': 'D_AGE', 'type': 'single_select', 'position': 'end', 'text': 'What is your age?',
+     'options': [{'code': 'A', 'label': '18 to 29'}, {'code': 'B', 'label': '30 to 44'}, {'code': 'C', 'label': '45 to 64'},
+                 {'code': 'D', 'label': '65 or older'}, {'code': 'X', 'label': 'Prefer not to say'}]},
+    {'label': 'D_GENDER', 'type': 'single_select', 'position': 'end', 'text': 'How do you describe yourself?',
+     'options': [{'code': 'W', 'label': 'Woman'}, {'code': 'M', 'label': 'Man'}, {'code': 'O', 'label': 'In another way'},
+                 {'code': 'X', 'label': 'Prefer not to say'}]},
+    {'label': 'D_EDU', 'type': 'single_select', 'position': 'end', 'text': 'What is the highest level of school you have completed?',
+     'options': [{'code': 'A', 'label': 'High school or less'}, {'code': 'B', 'label': 'Some college or an associate degree'},
+                 {'code': 'C', 'label': "Bachelor's degree"}, {'code': 'D', 'label': 'Graduate or professional degree'},
+                 {'code': 'X', 'label': 'Prefer not to say'}]},
+]
+
+
+def instrument(s, question_ids, title, demographics=False, no_estimate=()):
     qs = by_id(s)
     items = []
     for qid in question_ids:
         q = qs[qid]
-        if q['kind'] == 'norm':
+        if q['kind'] == 'norm' and qid in no_estimate:
+            items.append({'label': qid, 'type': 'single_select', 'text': 'Do you agree or disagree? "' + q['text'] + '"',
+                          'options': q['options']})
+        elif q['kind'] == 'norm':
             items.append({'label': qid, 'type': 'single_select', 'text': 'Do you agree or disagree? "' + q['text'] + '"',
                           'options': q['options']})
             items.append({'label': qid + '_EST', 'type': 'number_0_100',
@@ -363,6 +383,8 @@ def instrument(s, question_ids, title):
             items.append({'label': qid, 'type': 'open_text_optional', 'text': q['text']})
         else:
             items.append({'label': qid, 'type': 'single_select', 'text': q['text'], 'options': q['options']})
+    if demographics:
+        items.extend(json.loads(json.dumps(DEMOGRAPHICS)))
     seconds = sum(14 if i['type'] == 'single_select' else 12 if i['type'] == 'number_0_100' else 25 for i in items) + 20
     return {'title': title, 'items': items, 'randomize_question_order': True, 'estimated_minutes': round(seconds / 60, 1),
             'population': s['population']}
@@ -370,14 +392,66 @@ def instrument(s, question_ids, title):
 
 def wave_plan(s, number):
     a = s['allocation']
+    main = s.get('kind') != 'room'
+    audit = []
     if number == 1:
-        ids = a['buy'] + a['controls']
-        purpose = 'Buy answers where the agent expects to be wrong, plus controls where it expects to be right'
+        base = next((x for x in s['seals'] if x['label'] == 'baseline'), None)
+        if main and base and a.get('skipped'):
+            audit = stats.audit_pick(base['sha256'], a['skipped'], AUDIT_K)
+        ids = a['buy'] + a['controls'] + audit
+        purpose = ('Buy answers where the agent expects to be wrong, plus controls where it expects to be right'
+                   + (' and randomly chosen audit questions it chose not to buy' if audit else ''))
     else:
         ids = a['holdout'] + [d['id'] for d in s.get('learning', {}).get('drilldowns', [])]
         purpose = 'Test whether the lessons transfer to held-out questions, and dig into the biggest residuals'
-    return {'number': number, 'purpose': purpose, 'question_ids': ids,
-            'instrument': instrument(s, ids, f"Residual {s['id'][:6]} wave {number}")}
+    return {'number': number, 'purpose': purpose, 'question_ids': ids, 'audit_ids': audit,
+            'instrument': instrument(s, ids, f"Residual {s['id'][:6]} wave {number}", demographics=main, no_estimate=set(audit))}
+
+
+def seal_plan(store, s, w):
+    """Seal the analysis plan for a wave before anyone answers it."""
+    label = f"plan_w{w['number']}"
+    if any(x['label'] == label for x in s['seals']):
+        return next(x for x in s['seals'] if x['label'] == label)
+    a = s['allocation']
+    payload = {'study': s['id'], 'label': label, 'population': s['population'], 'sealed_at': now(),
+               'wave': w['number'], 'question_ids': w['question_ids'],
+               'bought': [i for i in w['question_ids'] if i in a.get('buy', []) or i in a.get('holdout', [])],
+               'controls': [i for i in w['question_ids'] if i in a.get('controls', [])],
+               'audit': w.get('audit_ids', []),
+               'audit_rule': 'random.Random(int(baseline_sha256, 16)).sample(sorted(skipped), 4)',
+               'primary': ['joint chi-square test of all sealed key-answer forecasts against the answers (alpha 0.05)',
+                           'average AI error with sampling noise removed (unbiased squared error)'],
+               'secondary': ['single-question exact binomial tests with Benjamini-Hochberg control at q = 0.10',
+                             'asked vs audit+control error (does the agent know where it is wrong?)',
+                             'wave 2: paired squared-error gain of re-sealed vs baseline forecasts, sign test',
+                             'AI under-predicts the "Not sure" share (Pew Research Center, 2026); mean gap and sign test'],
+               'weighting': 'report unweighted and raked to ACS age x gender x education margins for the population; Kish effective n',
+               'labels': [i['label'] for i in w['instrument']['items']]}
+    text = canonical(payload)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    SEALED_DIR.mkdir(exist_ok=True)
+    path = SEALED_DIR / f"{s['id']}-{label}.json"
+    path.write_text(text + '\n')
+    record = {'label': label, 'sha256': digest, 'sealed_at': payload['sealed_at'], 'file': str(path.relative_to(ROOT)),
+              'questions': len(w['question_ids'])}
+    s['seals'].append(record)
+    save(store, s, f"Sealed the wave {w['number']} analysis plan · sha256 {digest[:12]}…")
+    return record
+
+
+def replan(store, s, number):
+    """Re-plan a wave that nobody has answered or paid for yet; the old plan is kept on record."""
+    w = next((x for x in s['waves'] if x['number'] == number), None)
+    fw = (s.get('fieldwork') or {}).get(f'wave{number}', {})
+    if w and (w.get('rows') or fw.get('intent') or fw.get('paid_at') or fw.get('public_url')):
+        raise ValueError('This wave already has answers, a payment request or a public link; it cannot be re-planned.')
+    if w:
+        s.setdefault('superseded', []).append({'at': now(), 'wave': w, 'fieldwork': fw})
+        s['waves'] = [x for x in s['waves'] if x['number'] != number]
+        s.get('fieldwork', {}).pop(f'wave{number}', None)
+        s['seals'] = [x for x in s['seals'] if x['label'] != f'plan_w{number}']
+    return ensure_wave(store, s, number)
 
 
 def ensure_wave(store, s, number):
@@ -389,6 +463,7 @@ def ensure_wave(store, s, number):
     w = {**wave_plan(s, number), 'status': 'planned', 'rows': [], 'source': None, 'created_at': now()}
     s['waves'].append(w)
     save(store, s, f"Planned wave {number}: {len(w['question_ids'])} questions, about {w['instrument']['estimated_minutes']} minutes")
+    seal_plan(store, s, w)
     return w
 
 
@@ -503,8 +578,15 @@ def measure(store, s, number):
     qs = [q for q in s['questions'] if q['id'] in w['question_ids'] and q['kind'] != 'open']
     preds = forecasts_for_wave(s, number)
     w['results'] = stats.analyze(qs, preds, w['rows'])
-    bought = [i for i in w['question_ids'] if i not in s['allocation']['controls']]
+    audit = w.get('audit_ids') or []
+    bought = [i for i in w['question_ids'] if i not in s['allocation']['controls'] and i not in audit]
     w['ledger'] = stats.ledger(w['results'], wave_cost(s, number), bought, s['allocation']['controls'] if number == 1 else [])
+    w['summary'] = stats.wave_summary(w['results'])
+    w['summary']['not_sure'] = stats.not_sure_check(w['results'], s['questions'])
+    if audit:
+        pick = lambda ids: {k: v for k, v in w['results'].items() if k in ids}
+        w['summary']['allocation_check'] = {'asked': stats.error_summary(pick(bought)),
+                                            'audit_and_controls': stats.error_summary(pick(audit + s['allocation']['controls']))}
     if number == 2 and s.get('learning', {}).get('recalibrated'):
         held = {k: v for k, v in w['results'].items() if k in s['allocation']['holdout']}
         s['learning']['comparison'] = stats.calibration(s['predictions'], s['learning']['recalibrated'], held, s['questions'])

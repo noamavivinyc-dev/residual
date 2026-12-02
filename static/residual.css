@@ -411,6 +411,7 @@ svg.scatter .pt.skip { fill: var(--ai-200); stroke: #fff; }
 .tstep .side { display: grid; gap: 6px; justify-items: end; }
 .tstep .price { font-size: 12px; color: var(--muted); }
 .tstep input[type=number] { width: 64px; height: 32px; border: 1px solid var(--line-2); border-radius: var(--r); padding: 0 8px; font: 500 13.5px var(--sans); background: #fff; }
+.tstep .power { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r); background: var(--people-50); color: #1a4fae; font-size: 13px; max-width: 64ch; }
 .quote-break { margin-top: 12px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); max-width: 400px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
 .quote-break div { display: flex; justify-content: space-between; gap: 16px; }
 .quote-break div span:last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -449,7 +450,7 @@ textarea.import { width: 100%; min-height: 100px; font: 12px var(--mono); border
 
 /* Results */
 .res-head { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: end; margin-bottom: 18px; }
-.res-head h2 { margin: 8px 0 0; font: 600 clamp(24px, 2.4vw, 30px)/1.15 var(--sans); letter-spacing: -.03em; max-width: 30ch; }
+.res-head h2 { margin: 8px 0 0; font: 600 clamp(24px, 2.4vw, 30px)/1.15 var(--sans); letter-spacing: -.03em; max-width: 36ch; }
 .res-head p { margin: 8px 0 0; font-size: 14px; }
 .rlist { display: grid; margin-top: 16px; border: 1px solid var(--line); border-radius: var(--r-l); overflow: hidden; background: #fff; }
 .rrow { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 40px; align-items: center; padding: 18px 24px; border-top: 1px solid var(--line); }
@@ -553,3 +554,11 @@ dialog.confirm menu { display: flex; justify-content: flex-end; gap: 8px; paddin
   .hero-stats { flex-wrap: wrap; gap: 16px; }
   .stat { grid-template-columns: 1fr; gap: 8px; }
 }
+
+.tag.audit { background: #fff; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--ink-2); }
+svg.scatter .pt.audit { fill: #fff; stroke: var(--ai); stroke-width: 2; stroke-dasharray: 2 2; }
+.legend i.audit { border: 2px dashed var(--ai); background: #fff; }
+.revise { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; border-left: 3px solid var(--people); }
+.revise .kicker { color: var(--people); }
+.revise h3 { margin-top: 4px; }
+.allocheck { margin-top: 16px; }

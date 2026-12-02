@@ -38,11 +38,15 @@ If any Flashpoint step misbehaves, export responses from app.flashpoint.ai as CS
 
 Create the room study Thursday morning (`/` → Room study). It seals its prediction of the room hours ahead. Build → Check → Publish the link; show the link (QR) before your slot; **Read** answers; present `/room/<id>`.
 
+## Methods
+
+See [docs/RESIDUAL-METHODS.md](docs/RESIDUAL-METHODS.md) for the sealed analysis plan, power by sample size, threats to validity and references. Before paying for wave 1, use **Revise wave 1** in Fieldwork: it adds four random audit questions (seeded by the seal hash) and age, gender and education, then seals the analysis plan. The survey must then be rebuilt and checked in Flashpoint.
+
 ## What is real and what is not
 
 - Forecasts, seals, news reading, learning and editions are real model output.
 - Rehearsal answers are simulated from the AI's own forecast and labeled on every page. With rehearsal data the AI is right by construction, so the residual map correctly shows no misses — a built-in null test.
-- A question counts as an AI miss only if an exact binomial test survives Benjamini–Hochberg false-discovery control (q = 0.10) across the wave.
+- The primary result is wave-level: a joint chi-square test across all asked questions and the AI's average error with sampling noise removed. A single question counts as an AI miss only if an exact binomial test survives Benjamini–Hochberg false-discovery control (q = 0.10).
 - The edition's numbers and charts come from the data; the model writes number-free headlines from code-written findings, and any headline claiming a miss the test doesn't support is dropped.
 
 ## Tests

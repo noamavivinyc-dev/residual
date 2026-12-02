@@ -25,6 +25,15 @@ def wallet_headroom():
         b=budget();return {'cap_usdc':float(b['cap_usdc']),'remaining_usdc':float(b['remaining_usdc'])}
     except Exception:return None
 
+def power_for(s):
+    """Detectable gaps by sample size for the wave-1 questions (shown before anyone pays)."""
+    from residual import stats
+    w1=next((w for w in s.get('waves',[]) if w.get('number')==1),None)
+    qs={q['id']:q for q in s.get('questions',[])}
+    k=len([i for i in (w1 or {}).get('question_ids',[]) if qs.get(i,{}).get('kind')!='open']) if w1 else \
+      len((s.get('allocation') or {}).get('buy',[]))+len((s.get('allocation') or {}).get('controls',[]))
+    return {'k':k,'table':stats.power_table(k)} if k else None
+
 def study_card(r):
     b=r['body'];waves=b.get('waves') or [];alloc=b.get('allocation') or {}
     return {'id':r['id'],'kind':b.get('kind'),'objective':b['objective'],'population':b['population'],
@@ -48,7 +57,7 @@ def residual_get(handler,path):
         s=STORE.get('residual',parts[2])
         if not s:handler.reply({'error':'Study not found'},404);return True
         if len(parts)==4 and parts[3]=='export':handler.reply(residual.public(s),download='residual-'+s['id']+'.json');return True
-        handler.reply({**residual.public(s),'steps':fieldwork.STEPS,'wallet':wallet_headroom()});return True
+        handler.reply({**residual.public(s),'steps':fieldwork.STEPS,'wallet':wallet_headroom(),'power':power_for(s)});return True
     if len(parts)==2 and parts[0]=='sealed' and parts[1].endswith('.json'):
         file=(ROOT/'sealed'/parts[1]).resolve()
         if (ROOT/'sealed').resolve() in file.parents and file.is_file():
@@ -74,6 +83,9 @@ def residual_post(handler,path,d):
         residual.run_background(STORE,sid,action);handler.reply({'id':sid},202);return True
     if action=='plan':
         residual.ensure_wave(STORE,s,wave);handler.reply(residual.public(s));return True
+    if action=='replan':
+        with residual.RUN_LOCK:residual.replan(STORE,s,wave)
+        handler.reply(residual.public(s));return True
     if action=='rehearse':
         n=int(d.get('n',50))
         if not 10<=n<=200:raise ValueError('Rehearse with 10–200 simulated answers.')
