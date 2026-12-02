@@ -11,7 +11,7 @@ Written Wednesday Dec 2, 2026, about 4 pm ET, by the previous agent. Everything 
 > Rules:
 > - No Flashpoint spending, publishing, outreach, emails or submissions without my explicit OK for that specific step.
 > - `.env` holds the wallet private key: never print it, commit it or send it anywhere.
-> - The code is proprietary: never push it to a public repo.
+> - The code is proprietary: it lives only in the private GitHub repo noamavivinyc-dev/residual. Never make it public or push it anywhere else.
 > - UI must look neutral and big-company: white, zinc grays, Geist, black buttons. No cream, orange or serif "Claude look".
 > - Be direct, and say plainly what's real and what's simulated.
 
@@ -86,7 +86,9 @@ Then open http://127.0.0.1:8877.
 .venv/bin/python -m unittest discover -s tests
 ```
 
-**Git:** branch `residual`, **no remote**, never pushed. `.claude/` is untracked on purpose.
+**Git:** branch `residual`, pushed to the private repo https://github.com/noamavivinyc-dev/residual (default branch `residual`; `codex/competition-ready` is there too). `.env`, `data/` and `.venv/` are gitignored and never pushed. `.claude/` is untracked on purpose.
+
+**Finding it:** `~/Documents/Work/Residual` is a shortcut to `~/Developer/Sideways`. The real folder stays out of iCloud-synced Documents so the wallet key in `.env` never uploads.
 
 ## 4. Studies in `data/workspace.sqlite3`
 
@@ -180,7 +182,7 @@ Full list with links in `docs/RESIDUAL-METHODS.md`. Key items:
    6. Close: Flashpoint lets AI decide it needs to learn; Residual knows what it doesn't know and pays only for that.
    - Mention prior art (Ye & Yoganarasimhan) and the real Prolific quote as the scale path.
 6. **Optional IP:** if the user wants patent protection on the method, a US provisional must be filed *before* the public pitch to keep most non-US rights. Software-method patents are hard to get. Talk to a patent attorney. This is the user's call.
-7. Commit after each change; never push.
+7. Commit after each change; push to the private origin only when the user asks.
 
 ## 9. Gotchas
 
