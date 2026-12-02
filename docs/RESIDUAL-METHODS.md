@@ -1,5 +1,7 @@
 # Residual: methods, power and threats to validity
 
+> **Proprietary.** Copyright (c) 2026 Noam Avivi. All rights reserved. Hackathon organizers and judges may view and run this solely to evaluate it; any other use needs a written license. See [LICENSE](../LICENSE).
+
 Residual forecasts how a population will answer, seals the forecasts with SHA-256, pays real people through Flashpoint only where the forecasts look weakest, and reports the gap. This note says what the design can and cannot conclude, at what sample sizes, and why. It was written before any human answers were collected.
 
 ## 1. What Residual claims

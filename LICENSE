@@ -1,0 +1,42 @@
+Residual and Sideways
+Copyright (c) 2026 Noam Avivi. All rights reserved.
+
+This software, including its source code, documentation, methods notes,
+interface designs, prompts and the sealed study files in this repository
+(together, the "Software"), is proprietary and unpublished.
+
+Limited evaluation permission
+-----------------------------
+The organizers and judges of the Flashpoint AI x Amherst hackathon
+(December 1-3, 2026) may view and run the Software solely to evaluate it
+as a hackathon entry, until January 31, 2027. This permission is personal,
+non-exclusive, non-transferable and revocable.
+
+No other rights
+---------------
+No other right or license is granted, by implication or otherwise. Without
+a separate written license signed by the copyright holder, you may not:
+
+  - use the Software, or any part of it, in any product, service, research
+    project or business, whether or not for profit;
+  - copy, modify, translate, port or create derivative works of it;
+  - distribute, sublicense, sell, host, or otherwise make it available to
+    anyone else;
+  - use it to train or evaluate any machine-learning model.
+
+Viewing or running the Software under the evaluation permission does not
+transfer ownership of any part of it.
+
+Third-party components
+----------------------
+Third-party components keep their own licenses. The Geist fonts in
+static/assets are licensed under the SIL Open Font License; see
+static/assets/Geist-LICENSE.txt.
+
+Disclaimer
+----------
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+Licensing enquiries: Noam Avivi, github.com/noamavivinyc-dev

@@ -1,5 +1,7 @@
 # Sideways / The Missing Edition
 
+> **Proprietary.** Copyright (c) 2026 Noam Avivi. All rights reserved. Hackathon organizers and judges may view and run this solely to evaluate it; any other use needs a written license. See [LICENSE](LICENSE).
+
 **A newsroom that asks before it publishes.**
 
 Give Sideways an editorial objective. It researches overlooked needs, develops three competing products, creates a Flashpoint study, listens to a synthetic reader panel, chooses a follow-up from the disagreement, asks again and builds a revised concept edition. Every section can show the response records behind it. A dedicated minority section preserves a need the leading concept might otherwise erase.

@@ -1,5 +1,7 @@
 # Residual — runbook
 
+> **Proprietary.** Copyright (c) 2026 Noam Avivi. All rights reserved. Hackathon organizers and judges may view and run this solely to evaluate it; any other use needs a written license. See [LICENSE](LICENSE).
+
 **Ask people only what AI can't predict.** The agent forecasts how a population will answer, seals the forecasts (SHA-256, saved in `sealed/`), spends its wallet on real people only where it expects to be wrong, learns, asks again, and publishes only what AI couldn't have predicted.
 
 ## Run it
