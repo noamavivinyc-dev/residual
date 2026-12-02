@@ -318,5 +318,14 @@ class CreativeMethodsTests(unittest.TestCase):
         self.assertEqual((got['crowd_error_pp'], got['ai_error_pp'], got['crowd_wins']), (20.0, 10.0, 0))
 
 
+class QuestionValidationTests(unittest.TestCase):
+    def test_headline_may_be_given_as_label(self):
+        raw = [{'zone': 'control', 'kind': 'choice', 'text': 'Did you use an AI chatbot in the past seven days?', 'headline': 'Yes',
+                'options': [{'code': 'A', 'label': 'Yes'}, {'code': 'B', 'label': 'No'}]}]
+        out = pipeline.validate_questions(raw, room=True)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]['headline'], 'A')
+
+
 if __name__ == '__main__':
     unittest.main()

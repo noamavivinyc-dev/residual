@@ -257,7 +257,7 @@ dialog.drawer::backdrop { background: rgba(16, 16, 20, .2); }
 .drawer-actions { margin-top: auto; display: flex; gap: 8px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--line); }
 
 /* ---------- Study: header ---------- */
-.s-hero { display: grid; grid-template-columns: 1fr 300px; gap: 48px; align-items: end; padding: 44px 0 28px; }
+.s-hero { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: end; padding: 44px 0 28px; }
 .s-hero h1 { margin: 12px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.1 var(--sans); letter-spacing: -.035em; }
 .s-hero .objective { margin: 0; font-size: 15.5px; color: var(--muted); max-width: 72ch; }
 .s-hero .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
@@ -562,3 +562,5 @@ svg.scatter .pt.audit { fill: #fff; stroke: var(--ai); stroke-width: 2; stroke-d
 .revise .kicker { color: var(--people); }
 .revise h3 { margin-top: 4px; }
 .allocheck { margin-top: 16px; }
+
+.s-hero .chips .tag.kind { white-space: normal; height: auto; min-height: 22px; padding: 3px 8px; line-height: 1.4; }

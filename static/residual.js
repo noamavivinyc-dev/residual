@@ -549,8 +549,11 @@
 
   /* ---------- Overview ---------- */
   function overviewPanel(s, d) {
-    const k = [[d.core.length, 'questions forecast before anyone answered'], [d.a.buy.length, 'worth paying real people for', 'people'],
-      [d.a.holdout.length, 'held back to test whether it learns', 'ai'], [d.a.controls.length, 'controls, where it should be right'], [money(d.spent), 'spent from the wallet so far']];
+    const k = d.room
+      ? [[d.core.length, 'questions forecast before anyone answered'], [d.w1 ? d.w1.instrument.items.length : '—', 'screens on each phone'],
+         [d.w1 ? `${Math.round(d.w1.instrument.estimated_minutes * 10) / 10} min` : '—', 'to answer'], [d.w1 ? d.w1.n || 0 : 0, 'answers from the room so far', 'people'], [money(d.spent), 'spent from the wallet so far']]
+      : [[d.core.length, 'questions forecast before anyone answered'], [d.a.buy.length, 'worth paying real people for', 'people'],
+         [d.a.holdout.length, 'held back to test whether it learns', 'ai'], [d.a.controls.length, 'controls, where it should be right'], [money(d.spent), 'spent from the wallet so far']];
     const kpis = h('div', { class: 'kpis' }, k.map(([v, t, c]) => h('div', { class: 'kpi ' + (c || '') }, h('b', {}, v), h('span', {}, t))));
     kpis.style.setProperty('--n', k.length);
     if (!s.allocation) return h('div', { class: 'stack' }, h('div', { class: 'empty' }, h('h3', {}, 'Nothing sealed yet'), h('p', {}, 'Once the agent has designed and forecast the questions, this page shows where it expects to be wrong.')));

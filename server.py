@@ -52,7 +52,7 @@ def residual_get(handler,path):
         page={'eagle':'eagle.html','room':'room.html','s':'residual.html'}[parts[0]]
         handler.reply((ROOT/'static'/page).read_bytes(),kind='text/html');return True
     if path=='/api/residual':
-        handler.reply([study_card(r) for r in STORE.records('residual')]);return True
+        handler.reply([study_card(r) for r in STORE.records('residual') if not r['body'].get('archived')]);return True
     if len(parts)>=3 and parts[:2]==['api','residual']:
         s=STORE.get('residual',parts[2])
         if not s:handler.reply({'error':'Study not found'},404);return True

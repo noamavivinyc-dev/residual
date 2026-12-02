@@ -155,7 +155,9 @@ def validate_questions(raw, room=False):
                 code, label = str(o.get('code', '')).strip()[:2].upper(), str(o.get('label', '')).strip()[:90]
                 if code and label and code not in {x['code'] for x in options}:
                     options.append({'code': code, 'label': label})
-            headline = str(item.get('headline', '')).strip().upper()
+            raw_head = str(item.get('headline', '')).strip()
+            by_label = {o['label'].strip().lower(): o['code'] for o in options}
+            headline = by_label.get(raw_head.lower(), raw_head.upper())
             if not 2 <= len(options) <= 5 or headline not in {o['code'] for o in options}:
                 continue
         seen_text.add(text.lower())
@@ -176,8 +178,15 @@ def design(store, s, count=30):
         s['news'] = gather_news(s)
         save(store, s, f"Found {len(s['news'])} current news excerpts")
     room = s['kind'] == 'room'
-    mix = ('3 questions: two private_vs_perceived norm statements and one choice question about this crowd. Keep them light and fun, '
-           'answerable in 30 seconds on a phone, nothing personal or sensitive.' if room else
+    mix = ('6 questions about this crowd, answerable in about two minutes on a phone, light and fun, nothing personal or sensitive: '
+           '4 private_vs_perceived norm statements, 1 homogenized choice question where this room is likely genuinely split, and '
+           '1 control question the AI should get right: an unambiguous yes/no fact about the people here, for example whether they used an '
+           'AI chatbot in the past week; never anything whose correct answer is debatable (seasons, dates, definitions). For every choice '
+           'question the headline option must be a clear position such as "The human expert", never a hedge like "it depends", '
+           '"not sure" or "whichever I can verify". Every question must make '
+           'sense for EVERYONE in the room: students who built projects, organizers, Flashpoint staff and judges alike, so never assume '
+           'the respondent built something. Good themes: AI and creative work, trusting AI versus asking people, local news and '
+           'community, college life in the Pioneer Valley, how people decide what to believe.' if room else
            f'{count} candidate questions: about 10 private_vs_perceived norm statements, 6 this_month, 6 local_particulars, '
            '5 homogenized (questions where the population is genuinely split in ways a model may flatten into consensus), '
            'and 3 control questions an AI should get right (obvious, stable facts of daily life).')
@@ -208,7 +217,7 @@ def design(store, s, count=30):
         'why_ai_may_miss: one concrete sentence. ' + focus + 'Return ' + mix + '\n\n' + context_block(s))
     result = model(prompt, 7000, QUESTION_SCHEMA)
     s['questions'] = validate_questions(result.get('questions', []), room=room)
-    if len(s['questions']) < (3 if room else 12):
+    if len(s['questions']) < (5 if room else 12):
         raise ValueError('Too few usable questions were designed. Try again.')
     save(store, s, f"Designed {len(s['questions'])} candidate questions", 'designed')
     return s
@@ -330,7 +339,9 @@ def allocate(store, s, buy=10, holdout=6, controls=2):
         return s
     if s['kind'] == 'room':
         ids = [q['id'] for q in s['questions']]
-        s['allocation'] = {'buy': ids, 'holdout': [], 'controls': [], 'skipped': [], 'scores': {}, 'method': 'Room study: ask every question.'}
+        scored = stats.allocate(s['questions'], s['predictions'], buy=len(ids), holdout=0, controls=0)
+        s['allocation'] = {'buy': ids, 'holdout': [], 'controls': [], 'skipped': [], 'scores': scored.get('scores', {}),
+                           'method': 'Room study: ask every question. Uncertainty scores are kept to test whether they predict where the AI is wrong.'}
     else:
         s['allocation'] = stats.allocate(s['questions'], s['predictions'], buy, holdout, controls)
     seal(store, s, 'baseline', [q['id'] for q in s['questions']])
@@ -399,7 +410,8 @@ def wave_plan(s, number):
         if main and base and a.get('skipped'):
             audit = stats.audit_pick(base['sha256'], a['skipped'], AUDIT_K)
         ids = a['buy'] + a['controls'] + audit
-        purpose = ('Buy answers where the agent expects to be wrong, plus controls where it expects to be right'
+        purpose = ('Everyone in the room answers every question; the AI sealed its prediction of each one first' if not main else
+                   'Buy answers where the agent expects to be wrong, plus controls where it expects to be right'
                    + (' and randomly chosen audit questions it chose not to buy' if audit else ''))
     else:
         ids = a['holdout'] + [d['id'] for d in s.get('learning', {}).get('drilldowns', [])]
