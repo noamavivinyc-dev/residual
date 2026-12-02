@@ -27,7 +27,7 @@
     const seal = s.seals.find(x => x.label === 'baseline');
     const list = [{ kind: 'intro', seal, url: fw.public_url, n: w.n || 0, source: w.source }];
     for (const q of s.questions) list.push({ kind: 'q', q, res: (w.results || {})[q.id], pred: s.predictions[q.id], source: w.source });
-    list.push({ kind: 'end', w });
+    list.push({ kind: 'end', w, source: w.source });
     return list;
   }
 
@@ -47,14 +47,20 @@
     }
     if (cur.kind === 'end') {
       const rs = Object.values(cur.w.results || {}).filter(r => r.human_share != null);
-      const aiErr = rs.length ? rs.reduce((a, r) => a + Math.abs(r.gap_pp), 0) / rs.length : null;
-      const norms = rs.filter(r => r.perception_gap_pp != null);
-      const youErr = norms.length ? norms.reduce((a, r) => a + Math.abs(r.perception_gap_pp), 0) / norms.length : null;
+      const sum = cur.w.summary || {};
+      const bet = sum.betting || {};
+      const cva = sum.crowd_vs_ai || {};
+      const err = sum.error || {};
       stage.replaceChildren(h('div', { class: 'slide' },
         h('p', { class: 'eyebrow' }, 'The residual'),
-        h('h1', {}, 'AI knows everything except ', h('em', {}, 'us'), '.'),
-        h('p', { class: 'line' }, aiErr != null ? `The sealed AI missed this room by ${Math.round(aiErr)} points on average.` : 'Waiting for the room’s answers.'),
-        youErr != null ? h('p', { class: 'line' }, `You misjudged each other by ${Math.round(youErr)} points.`) : null,
+        bet.k && bet.overall >= bet.threshold ? h('h1', {}, 'AI knows a lot. Not ', h('em', {}, 'this room'), '.')
+          : h('h1', {}, rs.length ? 'This time, the AI read ' : 'Will the AI read ', h('em', {}, 'this room'), rs.length ? '.' : '?'),
+        !rs.length ? h('p', { class: 'line' }, 'Waiting for the room’s answers.') : h('div', { class: 'finale' },
+          bet.k ? h('div', {}, h('b', { class: bet.overall >= bet.threshold ? 'hit' : '' }, dollars(bet.overall)),
+            h('span', {}, 'What one dollar bet against the sealed AI became. At twenty dollars it is wrong with 95% confidence, checked after every answer.')) : null,
+          err.k ? h('div', {}, h('b', {}, err.debiased_rmse_pp + ' pts'), h('span', {}, 'How far the sealed AI was from this room, with chance removed')) : null,
+          cva.k ? h('div', {}, h('b', {}, cva.ai_error_pp + ' vs ' + cva.crowd_error_pp),
+            h('span', {}, 'Points off when guessing this room: the AI vs. you. ' + (cva.ai_error_pp < cva.crowd_error_pp ? 'The AI read you better than you read each other.' : 'You read each other better than the AI did.'))) : null),
         h('p', { class: 'line' }, 'Flashpoint is how an agent asks.')));
       return;
     }
@@ -73,16 +79,28 @@
         h('div', { class: 'ai' + (step >= 1 ? ' on' : '') }, h('b', {}, pct(ai)), h('span', {}, 'AI predicted you’d ' + (isNorm ? 'agree' : 'say “' + head.label + '”') + ' (sealed)')),
         h('div', { class: 'people' + (step >= 2 ? ' on' : '') }, h('b', {}, pct(people)), h('span', {}, 'This room actually did' + (res ? ` · n=${res.n}` : ''))),
         isNorm ? h('div', { class: 'perceived' + (step >= 3 ? ' on' : '') }, h('b', {}, pct(perceived)), h('span', {}, 'What you guessed everyone else would say')) : h('div', {})),
-      step >= 2 && people != null ? C.dumbbell({ ai, people, ci: res.ci, perceived: step >= 3 ? perceived : null, width: 1200, height: 70, large: true }) : null));
+      step >= 2 && people != null ? C.dumbbell({ ai, people, ci: res.ci, perceived: step >= 3 ? perceived : null, width: 1200, height: 70, large: true }) : null,
+      step >= 2 && people != null ? betLine(q.id) : null));
+  }
+
+  function dollars(v) { return '$' + (v >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(v < 10 ? 2 : 0)); }
+  function betLine(qid) {
+    const w = s.waves.find(x => x.number === 1) || {};
+    const per = ((w.summary || {}).betting || {}).per_question || {};
+    if (per[qid] == null) return null;
+    const v = per[qid], hit = v >= 20;
+    return h('p', { class: 'betline ' + (hit ? 'hit' : '') }, 'One dollar bet against the sealed AI is now ' + dollars(v),
+      h('span', {}, hit ? ' · past twenty: the AI is wrong about this room, 95% confidence' : ' · it needs twenty to call the AI wrong'));
   }
 
   function next() {
+    if (!s) return;
     const all = slides(), cur = all[slide];
     const max = cur.kind === 'q' ? (cur.q.kind === 'norm' ? 3 : 2) : 0;
     if (step < max) step++; else if (slide < all.length - 1) { slide++; step = 0; }
     draw();
   }
-  function prev() { if (step > 0) step--; else if (slide > 0) { slide--; step = 0; } draw(); }
+  function prev() { if (!s) return; if (step > 0) step--; else if (slide > 0) { slide--; step = 0; } draw(); }
   document.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }

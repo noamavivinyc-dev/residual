@@ -583,6 +583,7 @@ def measure(store, s, number):
     w['ledger'] = stats.ledger(w['results'], wave_cost(s, number), bought, s['allocation']['controls'] if number == 1 else [])
     w['summary'] = stats.wave_summary(w['results'])
     w['summary']['not_sure'] = stats.not_sure_check(w['results'], s['questions'])
+    w['summary']['uncertainty_check'] = stats.uncertainty_check(w['results'], (s.get('allocation') or {}).get('scores', {}))
     if audit:
         pick = lambda ids: {k: v for k, v in w['results'].items() if k in ids}
         w['summary']['allocation_check'] = {'asked': stats.error_summary(pick(bought)),

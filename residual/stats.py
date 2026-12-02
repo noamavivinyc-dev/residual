@@ -8,6 +8,7 @@ Conventions
   counts and a probability floor on the AI side so a confident zero never
   produces an infinite score.
 """
+import functools
 import math
 import re
 
@@ -326,6 +327,7 @@ def chi2_sf(x, k):
     return max(0.0, min(1.0, 1 - _reg_lower_gamma(k / 2, x / 2)))
 
 
+@functools.lru_cache(maxsize=256)
 def chi2_isf(alpha, k):
     lo, hi = 0.0, max(10.0, 10 * k)
     while chi2_sf(hi, k) > alpha:
@@ -367,7 +369,8 @@ def pooled_mde_pp(n, k, p=0.5, alpha=0.05, power=0.80):
     return hi * 100
 
 
-def power_table(k, sizes=range(10, 205, 5)):
+@functools.lru_cache(maxsize=64)
+def power_table(k, sizes=tuple(range(10, 205, 5))):
     """Detectable gaps by sample size for a wave with k scored questions."""
     return [{'n': n, 'per_question_pp': round(mde_pp(n), 1), 'all_questions_pp': round(pooled_mde_pp(n, k), 1),
              'ci_halfwidth_pp': round(Z95 * math.sqrt(0.25 / n) * 100, 1)} for n in sizes]
@@ -420,7 +423,9 @@ def wave_summary(results):
     ns = [r['n'] for r in _scored(results)]
     n = min(ns) if ns else 0
     k = len(ns)
-    return {'joint': joint_test(results), 'error': error_summary(results),
+    tau = shrink_gaps(results)
+    return {'joint': joint_test(results), 'error': error_summary(results), 'betting': wave_betting(results),
+            'typical_miss_pp': tau, 'crowd_vs_ai': crowd_vs_ai(results),
             'per_question_mde_pp': round(mde_pp(n), 1) if n else None,
             'all_questions_mde_pp': round(pooled_mde_pp(n, k), 1) if n and k else None}
 
@@ -446,6 +451,126 @@ def not_sure_check(results, questions):
     m = sum(1 for g in gaps if g != 0)
     return {'k': len(gaps), 'mean_gap_pp': round(sum(gaps) / len(gaps) * 100, 1), 'people_higher': above,
             'sign_test_p': binom_p_two_sided(above, m, 0.5) if m else None}
+
+
+# ------------------------------------------------------ testing by betting ---
+# Shafer (2021) "Testing by betting"; Ramdas, Grunwald, Vovk & Shafer (2023);
+# Waudby-Smith & Ramdas (2024). A skeptic starts with $1 and bets against the
+# sealed forecast. Under the hypothesis that the forecast is right, the
+# skeptic's wealth is a nonnegative martingale, so by Ville's inequality it
+# reaches $20 with probability at most 5% at ANY point, however long we watch.
+# That makes it safe to show live and stop whenever the answers stop coming.
+
+BET_THRESHOLD = 20.0
+
+
+def betting_wealth(k, n, a):
+    """Skeptic's wealth after n answers, k of them the key answer, against a sealed share a.
+
+    Uses the uniform-mixture likelihood ratio, B(k+1, n-k+1) / (a^k (1-a)^(n-k)),
+    which is a test martingale under H0: p = a and does not depend on answer order.
+    """
+    if not n:
+        return 1.0
+    a = min(max(a, 0.005), 0.995)
+    log_alt = math.lgamma(k + 1) + math.lgamma(n - k + 1) - math.lgamma(n + 2)
+    log_null = k * math.log(a) + (n - k) * math.log(1 - a)
+    return math.exp(min(log_alt - log_null, 700))
+
+
+def wave_betting(results):
+    """Per-question wealth and the overall wealth (the average of per-question bets, itself valid)."""
+    per = {}
+    for qid, r in results.items():
+        if r.get('verdict') in ('no_answers',) or r.get('human_share') is None or not r.get('n'):
+            continue
+        k = round(r['human_share'] * r['n'])
+        per[qid] = round(betting_wealth(k, r['n'], r['ai_share']), 3)
+    if not per:
+        return {'k': 0}
+    overall = sum(per.values()) / len(per)
+    return {'k': len(per), 'per_question': per, 'overall': round(overall, 3), 'threshold': BET_THRESHOLD,
+            'rejected': overall >= BET_THRESHOLD}
+
+
+# ------------------------------------------------------- empirical Bayes ---
+# Efron (2011) "Tweedie's formula and selection bias": the largest observed
+# gaps overshoot. Shrink each gap toward zero by how noisy it is relative to
+# the spread of real AI errors across questions (James-Stein style).
+
+def shrink_gaps(results):
+    """Add `gap_shrunk_pp` to each scored result and return the estimated typical miss (tau)."""
+    rows = [(qid, r) for qid, r in results.items() if r.get('human_share') is not None and r.get('n') and r.get('verdict') not in ('no_answers', 'too_few')]
+    if not rows:
+        return None
+    se2 = {qid: max(r['human_share'] * (1 - r['human_share']), 1e-4) / max(1, r['n'] - 1) for qid, r in rows}
+    tau2 = max(0.0, sum((r['human_share'] - r['ai_share']) ** 2 - se2[qid] for qid, r in rows) / len(rows))
+    for qid, r in rows:
+        w = tau2 / (tau2 + se2[qid]) if tau2 > 0 else 0.0
+        r['gap_shrunk_pp'] = round((r['human_share'] - r['ai_share']) * w * 100, 1)
+    return round(math.sqrt(tau2) * 100, 1)
+
+
+# ----------------------------------------------- does it know what it knows ---
+# Kadavath et al. (2022) "Language models (mostly) know what they know".
+# If the agent's own uncertainty is informative, questions it scored as risky
+# should show larger errors. Spearman rank correlation with an exact or
+# seeded permutation p-value (one-sided: higher score, larger error).
+
+def _ranks(xs):
+    order = sorted(range(len(xs)), key=lambda i: xs[i])
+    ranks = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        for m in range(i, j + 1):
+            ranks[order[m]] = (i + j) / 2 + 1
+        i = j + 1
+    return ranks
+
+
+def _spearman(x, y):
+    rx, ry = _ranks(x), _ranks(y)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    den = math.sqrt(sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry))
+    return num / den if den else 0.0
+
+
+def uncertainty_check(results, scores):
+    import itertools
+    import random
+    pairs = [(scores[qid]['score'], abs(r.get('gap_shrunk_pp', (r['human_share'] - r['ai_share']) * 100)))
+             for qid, r in results.items() if qid in scores and r.get('human_share') is not None and r.get('verdict') not in ('no_answers', 'too_few')]
+    if len(pairs) < 4:
+        return {'k': len(pairs)}
+    x = [p[0] for p in pairs]
+    y = [p[1] for p in pairs]
+    rho = _spearman(x, y)
+    if len(y) <= 8:
+        perms = list(itertools.permutations(y))
+    else:
+        rnd = random.Random(0)
+        perms = [rnd.sample(y, len(y)) for _ in range(5000)]
+    p = sum(1 for perm in perms if _spearman(x, list(perm)) >= rho - 1e-12) / len(perms)
+    return {'k': len(pairs), 'rho': round(rho, 2), 'p_value': round(p, 4)}
+
+
+# ------------------------------------------------- who knows the room best ---
+# Wisdom of crowds (Galton; Surowiecki) against the sealed AI: for belief
+# questions, compare the room's own average guess of the room with the AI's
+# sealed forecast. Both are scored against what the room actually answered.
+
+def crowd_vs_ai(results):
+    rows = [r for r in results.values() if r.get('perceived') and r['perceived'].get('mean') is not None and r.get('human_share') is not None]
+    if not rows:
+        return {'k': 0}
+    crowd = sum(abs(r['perceived']['mean'] / 100 - r['human_share']) for r in rows) / len(rows) * 100
+    ai = sum(abs(r['ai_share'] - r['human_share']) for r in rows) / len(rows) * 100
+    crowd_wins = sum(1 for r in rows if abs(r['perceived']['mean'] / 100 - r['human_share']) < abs(r['ai_share'] - r['human_share']))
+    return {'k': len(rows), 'crowd_error_pp': round(crowd, 1), 'ai_error_pp': round(ai, 1), 'crowd_wins': crowd_wins}
 
 
 def audit_pick(seed_hex, ids, k):

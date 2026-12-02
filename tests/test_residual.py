@@ -277,5 +277,46 @@ class WaveLevelStatisticsTests(unittest.TestCase):
         self.assertAlmostEqual(got['mean_gap_pp'], 15.0)
 
 
+class CreativeMethodsTests(unittest.TestCase):
+    def test_betting_is_safe_under_continuous_monitoring(self):
+        import random
+        from residual import stats
+        rnd = random.Random(11)
+        hits = 0
+        for _ in range(1500):
+            k = 0
+            peak = 1.0
+            for n in range(1, 51):
+                k += rnd.random() < 0.35
+                peak = max(peak, stats.betting_wealth(k, n, 0.35))
+            hits += peak >= stats.BET_THRESHOLD
+        self.assertLess(hits / 1500, 0.05, 'Ville: reaching $20 at any look happens under 5% of the time when the AI is right')
+        self.assertGreater(stats.betting_wealth(30, 40, 0.5), stats.BET_THRESHOLD)
+
+    def test_shrinkage_pulls_noisy_gaps_toward_zero(self):
+        from residual import stats
+        results = {'A': {'ai_share': .5, 'human_share': .8, 'n': 10, 'verdict': 'wrong'},
+                   'B': {'ai_share': .5, 'human_share': .55, 'n': 200, 'verdict': 'right'},
+                   'C': {'ai_share': .3, 'human_share': .5, 'n': 200, 'verdict': 'wrong'}}
+        tau = stats.shrink_gaps(results)
+        self.assertGreater(tau, 0)
+        self.assertLess(abs(results['A']['gap_shrunk_pp']), 30, 'a 30-point gap from 10 people is shrunk')
+        self.assertLess(abs(results['A']['gap_shrunk_pp']) / 30, abs(results['C']['gap_shrunk_pp']) / 20, 'small samples shrink more')
+
+    def test_uncertainty_check_detects_informative_scores(self):
+        from residual import stats
+        results = {f'Q{i}': {'ai_share': .5, 'human_share': .5 + i * .03, 'n': 400, 'verdict': 'right'} for i in range(8)}
+        scores = {f'Q{i}': {'score': i / 10} for i in range(8)}
+        got = stats.uncertainty_check(results, scores)
+        self.assertEqual(got['rho'], 1.0)
+        self.assertLess(got['p_value'], 0.01)
+
+    def test_crowd_vs_ai(self):
+        from residual import stats
+        r = {'ai_share': .6, 'human_share': .7, 'n': 30, 'perceived': {'mean': 50}}
+        got = stats.crowd_vs_ai({'R1': r})
+        self.assertEqual((got['crowd_error_pp'], got['ai_error_pp'], got['crowd_wins']), (20.0, 10.0, 0))
+
+
 if __name__ == '__main__':
     unittest.main()

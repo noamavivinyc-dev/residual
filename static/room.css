@@ -27,3 +27,12 @@ body.stage { --stage: #0b0b0c; --stage-2: #18181b; --stage-line: #2a2a2e; --stag
 .slide .n { font: 14px var(--sans); color: var(--stage-muted); margin-top: 20px; }
 .stagefoot { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 24px; font: 12.5px var(--sans); color: #71717a; border-top: 1px solid #18181b; }
 @media (prefers-reduced-motion: reduce) { .reveal div { transition: none; } }
+
+.slide .betline { margin: 22px 0 0; font: 600 clamp(20px, 2vw, 28px) var(--sans); letter-spacing: -.02em; color: var(--stage-ink); font-variant-numeric: tabular-nums; }
+.slide .betline span { font-weight: 400; color: var(--stage-muted); font-size: .7em; letter-spacing: 0; }
+.slide .betline.hit { color: var(--stage-people); }
+.finale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 8px 0 36px; }
+.finale div { border-top: 2px solid var(--stage-line); padding-top: 16px; }
+.finale b { display: block; font: 600 clamp(44px, 5vw, 76px)/1 var(--sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.finale b.hit { color: var(--stage-people); }
+.finale span { display: block; margin-top: 12px; font: 16px/1.45 var(--sans); color: var(--stage-muted); max-width: 28ch; }

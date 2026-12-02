@@ -109,6 +109,31 @@ Costs are estimated from Flashpoint's Prolific quote ($95 panel for 50 completes
 
 The next Flashpoint quote, not these estimates, sets the actual price.
 
+## 8. Methods borrowed from other fields (added before fieldwork)
+
+| Gap | Method | Source field | What Residual does with it |
+| --- | --- | --- | --- |
+| Live demo with a small, growing sample | **Testing by betting**: a skeptic stakes $1 against each sealed forecast; wealth is a test martingale, so by Ville's inequality it reaches $20 with at most 5% probability *at any moment*. | Game-theoretic probability (Shafer 2021; Ramdas, Grünwald, Vovk & Shafer 2023; Waudby-Smith & Ramdas 2024) | The room reveal shows "$1 bet against the sealed AI is now $X" after each question, valid however long we watch and whenever we stop. Uses a uniform-mixture likelihood ratio; the overall meter is the average of the per-question bets. In 4,000 simulated runs with the AI exactly right and the meter checked after every answer for 60 answers, the bettor reached $20 in 2.75% of runs. |
+| The biggest misses look bigger than they are | **Empirical Bayes shrinkage / Tweedie's formula**: noisy extremes are pulled toward zero by their noise relative to the spread of real errors. | Statistics (Efron 2011; James–Stein) | Each result carries `gap_shrunk_pp`; the wave reports the typical miss τ. Headlines should use shrunk gaps. |
+| Does the agent know what it doesn't know? | **Calibrated self-knowledge**: whether a model's confidence predicts its errors. | Machine learning (Kadavath et al. 2022, Anthropic) | Spearman correlation between the agent's own allocation score and the realized (shrunk) error, with a permutation p-value, over bought, audit and control questions. |
+| Who reads people better? | **Wisdom of crowds** against the machine. | Psychology and forecasting (Galton; Prelec, Seung & McCoy 2017; Vul & Pashler 2008 on the "crowd within", which also describes the three forecast variants) | For belief questions, the room's own average guess of the room is scored against the sealed AI on the same answers. |
+| Tiny samples, opt-in respondents | **Social-circle questions**: ask about the people you know, not only yourself. | Survey methodology (Galesic et al. 2018, Nature Human Behaviour) | Planned: reword the guess-of-others item to "Of the 10 adults you talk to most, how many would agree?" Each respondent then reports on a network, which reaches people who don't take polls. |
+| Sealing as a norm | **Blind analysis**: the answer stays hidden until the analysis is frozen. | Particle physics (Klein & Roodman 2005) | The seal and the sealed analysis plan are a blind analysis for survey research. |
+| Where to spend humans | **Rectification difficulty and the square-root allocation rule** | LLM-augmented surveys (Ye & Yoganarasimhan 2026) | Closest prior work. Residual's buy/skip choice is the binary version of their continuous rule. They also find difficulty stable across waves, which supports learning between waves. Next version: allocate respondents per question, not just questions. |
+| Subscriber growth (Eagle) | What makes people pay for local news | Journalism research (Media Insight Project, *Paths to Subscription*, 2018) | About 60% of recent subscribers cite access to local news as a precondition; in their own words, feeling connected to their community. A section built from what only locals know, with readers as sources, targets exactly that. |
+
+References for this section:
+- Shafer, G. (2021). [Testing by betting](https://ideas.repec.org/a/bla/jorssa/v184y2021i2p407-431.html). *JRSS A*, 184(2), 407–431.
+- Ramdas, A., Grünwald, P., Vovk, V., & Shafer, G. (2023). [Game-theoretic statistics and safe anytime-valid inference](https://arxiv.org/abs/2210.01948). *Statistical Science*.
+- Waudby-Smith, I., & Ramdas, A. (2024). [Estimating means of bounded random variables by betting](https://arxiv.org/abs/2010.09686). *JRSS B*, 86(1).
+- Efron, B. (2011). Tweedie's formula and selection bias. *JASA*, 106(496), 1602–1614.
+- Kadavath, S., et al. (2022). [Language models (mostly) know what they know](https://arxiv.org/abs/2207.05221). arXiv.
+- Galesic, M., Bruine de Bruin, W., Dumas, M., Kapteyn, A., Darling, J. E., & Meijer, E. (2018). [Asking about social circles improves election predictions](https://ideas.repec.org/a/nat/nathum/v2y2018i3d10.1038_s41562-018-0302-y.html). *Nature Human Behaviour*, 2, 187–193.
+- Vul, E., & Pashler, H. (2008). Measuring the crowd within. *Psychological Science*, 19, 645–647.
+- Klein, J. R., & Roodman, A. (2005). [Blind analysis in nuclear and particle physics](https://www.annualreviews.org/doi/10.1146/annurev.nucl.55.090704.151521). *Annu. Rev. Nucl. Part. Sci.*, 55, 141–163.
+- Ye, Z., & Yoganarasimhan, H. (2026). [Rectification difficulty and optimal sample allocation in LLM-augmented surveys](https://arxiv.org/abs/2604.17267). arXiv.
+- Media Insight Project (2018). [Paths to subscription](https://americanpressinstitute.org/publications/reports/survey-research/paths-to-subscription).
+
 ## References
 
 - Angelopoulos, A. N., Bates, S., Fannjiang, C., Jordan, M. I., & Zrnic, T. (2023). [Prediction-powered inference](https://arxiv.org/abs/2301.09633). *Science*, 382, 669–674.
