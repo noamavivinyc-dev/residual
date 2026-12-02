@@ -1,51 +1,37 @@
-# Sideways — three-minute competition demo
+# The Missing Edition — three-minute demo
 
-Event flyer: Thursday, December 3, 5–6 p.m. Eastern, three-minute pitches. This is the ceremony window; the submission cutoff and full rules still need confirmation. See `docs/EVENT-BRIEF.md`.
+**A newsroom that asks before it publishes.**
 
-## One sentence
+Open the saved mission before presenting. This is a recorded real API run with explicitly synthetic readers. Pitches are described in the supplied event materials as December 3, 5–6 p.m. Eastern; the exact submission cutoff and full rubric remain unconfirmed.
 
-Sideways finds an overlooked creative hypothesis, challenges it, and uses Flashpoint to gather the human evidence needed for the next decision.
+## Script
 
-## Script and screen sequence
+**0:00–0:25 — The problem.** “A newspaper can write more stories and still miss the people who aren’t reading. I built The Missing Edition: an editorial studio that asks what those people need, decides what to ask next, and lets the answers change the product.” Show the objective and six stages.
 
-**0:00–0:25 — A specific decision.** “A vintage seller needs to choose which listing experience to test. A fluent AI report cannot tell them what a buyer will actually do. Sideways makes the uncertainty explicit and designs the next evidence-generating action.” Show the question and the research mode. State whether this is a live run or the authored replay.
+**0:25–0:50 — Three bets.** “I gave it one objective: help the Berkshire Eagle earn a place in younger non-subscribers’ lives without abandoning existing readers. It researched the problem and proposed a newcomer guide, a weekend guide and a civic explainer.” Show the concepts and source drawer. “These are hypotheses, not proven demand.”
 
-**0:25–0:55 — The useful tangent.** Show a real branch in the curiosity trail and open its source. In the bundled case, measurement standards and transferable aviation records suggest a portable garment fit record. “This is an analogy to investigate, not proof that buyers want it.” With event credentials, use a genuinely unfamiliar live brief and its actual citations if it gives a clearer story.
+**0:50–1:20 — Flashpoint is the learning infrastructure.** “The app uses Flashpoint’s MCP directly. It created an unpublished survey and ran eight fictional readers through Flashpoint’s synthetic panel service. Five chose the weekend guide. But two chose civic coverage and one chose practical newcomer information.” Show the 1 / 5 / 2 counts. “I am working solo. These are synthetic respondents, not real residents.”
 
-**0:55–1:15 — Challenge the idea.** Show fashion passport prior art and the unresolved seller burden. “Digital product passports already exist. The remaining hypothesis is narrower: whether fit-specific information creates enough value to justify the seller's work.” Explain the actual evidence gap, not a novelty claim you cannot defend.
+**1:20–1:55 — The next question isn’t scripted.** Show the question and alternatives. “From those answers it generated competing follow-ups and ranked them using an inspectable uncertainty-and-impact heuristic. Before the second survey, it committed different actions: if access is the main barrier, prioritize free access; if relevance is the barrier, prioritize content differentiation. Then it reused the same Flashpoint panel for a different instrument.”
 
-**1:15–1:50 — Make Flashpoint central.** Show matched creative variants, the audience, binary outcome, sample target and rule fixed before results. Open the actual provider survey/receipt when available; inspect randomization and status. “Sideways decides what to test; Flashpoint is how we obtain the missing human evidence.” If no real survey exists, say that and show the exported brief as a handoff, not a finished integration.
+**1:55–2:15 — An honest split.** Show 4 yes / 3 no / 1 unsure. “That is inconclusive under its fixed strict-majority rule. It keeps that strategic choice open.”
 
-**1:50–2:25 — Solo demonstration.** Show the live survey with its actual completed-response count. Then open **Solo rehearsal**, explicitly say “These 12 fictional answers were generated locally; they do not establish demand,” and show the concerns, the resulting next question, and the separate unpublished Flashpoint rehearsal draft. The feedback path works without claiming human validation.
+**2:15–2:45 — The creative result.** Choose **See the revised edition**. “Here is Eagle Out: a fast weekend guide, a free resource, a practical starter feature and an accountability corner for the readers who might disappear in the average.” Expand **Why this exists** under accountability. “Every section links to stored response records. This is a concept edition of story pitches; it doesn’t invent reported events.”
 
-**When human results exist — What did people say or do?** Show the real provider export and reconciled aggregate counts when available. State the source, audience, date and sample size. If below the planned sample, say “exploratory pilot” and show the insufficient-sample decision. If using default or synthetic counts, explicitly say “rehearsal, not respondents” and do not claim demand. Never manufacture a positive finding for the pitch.
-
-**2:25–2:45 — Show the changed decision.** Open the saved decision, its uncertainty interval and next investigation. Export the decision brief with citations and provenance. Demonstrate that the result can lead to revision or stopping, not only approval.
-
-**2:45–3:00 — Close.** “A useful research agent can tell us what to investigate, which evidence is missing, and when to change our minds. Sideways makes that loop visible, resumable and testable.”
-
-## Current live artifacts
-
-Open `docs/LIVE-VERIFICATION.md` and `docs/examples/` for the actual research output, QA repair and publication record. The live research took about 4.6 minutes; open its saved result during the pitch instead of waiting for a fresh run. The respondent link is real. Do not claim collected human results until they exist.
-
-## Evidence to have ready
-
-- One unfamiliar live research run with source inspection, calls, latency and actual token usage.
-- One actual Flashpoint instrument with ID, assignment/outcome checks and authorized collection details.
-- Provider export and counts with honest provenance; a limited pilot remains limited.
-- Exported decision brief and a short local demo recording as a connectivity fallback.
-- The authored replay for a clearly labeled rehearsal, never substituted for live discovery or real respondents.
-
-## Defensible comparisons
-
-The bundled six-read case explores three conceptual domains versus one and finds an authored fit-record hypothesis. It is not independent proof of general superiority. For new briefs, use the same call caps, compare actual tokens and report failures. No current competitor entry or side-by-side result has been evaluated.
+**2:45–3:00 — Close.** “The next useful edition starts with the question you haven’t asked yet. The Missing Edition makes that learning loop executable, inspectable and visible in the work it produces.”
 
 ## Questions
 
-**Why not ask Flashpoint directly?** Sideways adds a persistent discovery frontier, source-linked hypothesis and counterevidence, matched comparison, preregistration and a saved record of what the results changed. Demonstrate those behaviors; don't rely on a feature list.
+**What actually ran?** Native web research, two actual Flashpoint surveys, a reusable eight-person synthetic panel, 16 response records, an answer-driven follow-up and a linked concept edition. The mission journal reserved 3.2 USDC conservatively; model usage is separate. Development required fixes and checkpoint recovery. Do not claim this recorded run needed zero intervention.
 
-**What is live?** Identify the actual completed provider calls and distinguish them from replay, configured adapters and mocks. The app now supports wallet-backed draft creation, QA, deliberate public-link publication and reading/adapting from actual responses. The published garment-fit-record case began as an authored hypothesis; the separate saved live run is actual research. Human answers and a completed second wave must be identified by their actual current status.
+**Why not just ask Flashpoint?** The app carries an editorial objective across studies, chooses the next uncertainty from disagreement, commits branches before the follow-up, preserves dissent in the creative output and maintains the chain from survey to edition.
 
-**Why is a small pilot useful?** It demonstrates the evidence pipeline and can reveal design/feasibility problems. It does not replace the planned sample or prove broad market demand.
+**What does synthetic evidence prove?** Execution and adaptation to provider-returned data. It does not prove subscriber growth or what residents want. The mixed-age, uncalibrated panel is illustrative. A real-reader pilot should ask neutral questions about respondents’ own behavior rather than the broad third-person question in this run.
 
-**What would stop this idea?** State the prespecified rule and operational risks. A good discovery loop can reject its own suggestion.
+**What is novel?** The product interaction: disagreement changes both the next study and the shape of the edition, with a visible minority section and per-section explanation. Do not claim a first-ever autonomous newspaper or measured superiority.
+
+**What is next?** A newsroom pilot with real readers and a measured read/share/subscribe funnel. That is future validation.
+
+## Fallback
+
+A clean checkout opens the recorded mission with `python3 server.py`. `docs/examples/missing-edition.html` is portable offline HTML. The original studio at `/studio` is secondary material; keep this pitch focused on the editorial loop.

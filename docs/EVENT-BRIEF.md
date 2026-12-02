@@ -2,6 +2,8 @@
 
 Source: organizer emails and event flyer supplied by the user on December 1, 2026. The supplied materials are evidence of event details, not a complete rulebook.
 
+**Kickoff transcript update:** The later transcript explicitly permits Flashpoint synthetic respondents, recommends first-party panels for fast human iteration, emphasizes standalone applications using MCP directly and describes successive research waves. It names an autonomous newspaper as an example and subscriber growth for the Berkshire Eagle as a special-prize direction. Synthetic readers are therefore a permitted prototype path in the supplied kickoff; they do not establish human demand. The current editorial implementation and executed proof are in `MISSING-EDITION.md`.
+
 - Dates: December 1–3, 2026; 48 hours; hybrid.
 - Theme: market-research agents for creative applications using Flashpoint AI's API.
 - Event emphasis: survey design, outreach and insights from real people's answers.
@@ -17,6 +19,6 @@ Still unconfirmed: detailed judging weights, exact submission cutoff, maximum te
 
 ## Build priority
 
-Complete one real Flashpoint research loop, with source inspection, preregistration and an honest decision from returned human data. The offline case is a rehearsal. Keep it available as a labeled fallback, alongside an exported/recorded real run when available. Synthetic results cannot satisfy the real-human demonstration.
+Complete one connected Flashpoint research loop with an objective, an answer-driven second instrument and a concrete creative output. Synthetic respondents are permitted by the supplied kickoff and suit the solo preflight. Keep their provenance explicit. Human validation remains a separate milestone.
 
 Funded wallets are provided resources, not authorization for automatic spending. Research and draft preparation can proceed locally; publishing, outreach/recruiting and any charge need a defined authorized scope before execution.

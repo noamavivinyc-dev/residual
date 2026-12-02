@@ -11,6 +11,7 @@ from integrations import configuration, check_connections
 from storage import Store
 from study import perform as perform_study, study_state
 from rehearsal import perform as perform_rehearsal
+import missions
 
 ROOT = Path(__file__).parent
 STORE = Store(Path(os.environ.get('SIDEWAYS_DATA_DIR', ROOT / 'data')) / 'workspace.sqlite3')
@@ -89,11 +90,12 @@ def session_for_plan(session_id,plan_id):
     return session
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self,data,status=200,kind='application/json'):
+    def reply(self,data,status=200,kind='application/json',download=None):
         if kind=='application/json': data=json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
         self.send_response(status)
         self.send_header('Content-Type',kind+('; charset=utf-8' if kind.startswith('text/') or kind=='application/json' else ''))
         self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store')
+        if download:self.send_header('Content-Disposition','attachment; filename="'+download+'"')
         self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY')
         self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers();self.wfile.write(data)
@@ -103,13 +105,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
-        if path=='/': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
-        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/study.js','/style.css'):
+        if path=='/': return self.reply((ROOT/'static/mission.html').read_bytes(),kind='text/html')
+        if path=='/studio': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
+        if path.startswith('/assets/') or path in ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css'):
             file=(ROOT/'static'/path.lstrip('/')).resolve()
             if (ROOT/'static').resolve() in file.parents and file.is_file():
                 return self.reply(file.read_bytes(),kind=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
         if path=='/api/config':
-            load_env();return self.reply({**configuration(),'demo':DEMO,'application':'sideways','version':'4.0'})
+            load_env();return self.reply({**configuration(),'demo':DEMO,'application':'sideways','version':'5.0','editorial_objective':missions.DEFAULT_OBJECTIVE})
+        if path=='/api/missions':
+            items=[{'id':r['id'],'objective':r['body']['objective'],'status':r['body']['status'],'stage':r['body']['stage'],'updated':r['updated']} for r in STORE.records('mission')]
+            if not items and (ROOT/'docs/examples/editorial-mission.json').exists():items=[{'id':'demo','objective':missions.DEFAULT_OBJECTIVE,'status':'complete','stage':'edition','recorded':True}]
+            return self.reply(items)
+        if path.startswith('/api/missions/') or path.startswith('/edition/'):
+            id=path.split('/')[3] if path.startswith('/api/') else path.split('/')[2]
+            data=STORE.get('mission',id)
+            if id=='demo' and (ROOT/'docs/examples/editorial-mission.json').exists():
+                data=json.loads((ROOT/'docs/examples/editorial-mission.json').read_text());data['recorded']=True;data['id']='demo'
+            if not data:return self.reply({'error':'Mission not found'},404)
+            if path.startswith('/edition/'):
+                try:
+                    page=missions.edition_html(data)
+                    if path.endswith('/download'):
+                        page=page.replace('<link rel="stylesheet" href="/edition.css">','<style>'+(ROOT/'static/edition.css').read_text()+'</style>')
+                    return self.reply(page.encode(),kind='text/html',download='missing-edition.html' if path.endswith('/download') else None)
+                except ValueError as e:return self.reply({'error':str(e)},400)
+            if path.endswith('/export'):return self.reply(data,download='sideways-editorial-mission.json')
+            return self.reply(missions.public(data))
         if path=='/api/sessions': return self.reply(STORE.sessions())
         if path.startswith('/api/sessions/'):
             s=STORE.get('session',path.rsplit('/',1)[-1])
@@ -130,6 +152,23 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
             load_env();path=self.path
             if path=='/api/connections': return self.reply(check_connections())
+            if path=='/api/missions':
+                if d.get('approve') is not True:raise ValueError('Approve the bounded synthetic mission first.')
+                if not configuration()['live'] or not configuration()['flashpoint']:raise ValueError('Anthropic and Flashpoint must both be connected.')
+                if any(r['body']['status'] in ('queued','running') for r in STORE.records('mission')):return self.reply({'error':'An editorial mission is already running. Open its saved progress.'},409)
+                m=missions.create(STORE,d.get('objective',missions.DEFAULT_OBJECTIVE),d.get('limit_usdc',6));EXECUTOR.submit(missions.run,STORE,m['id'])
+                return self.reply({'mission_id':m['id']},202)
+            if path.startswith('/api/missions/'):
+                id=path.split('/')[3];m=STORE.get('mission',id)
+                if not m:raise ValueError('Mission not found.')
+                if path.endswith('/pause'):
+                    m['pause_requested']=True;STORE.put('mission',m,id);return self.reply({'status':'pause_requested'})
+                if path.endswith('/resume'):
+                    if m['status'] not in ('paused','needs_attention'):raise ValueError('This mission is not waiting to resume.')
+                    if m.get('inflight'):raise ValueError('Inspect the unknown outcome of the prior provider call before retrying.')
+                    if any(r['body']['status'] in ('queued','running') for r in STORE.records('mission')):raise ValueError('Another mission is already running.')
+                    m['pause_requested']=False;m['status']='queued';STORE.put('mission',m,id);EXECUTOR.submit(missions.run,STORE,id)
+                    return self.reply({'mission_id':id},202)
             if path in ('/api/study','/api/rehearsal'):
                 if path=='/api/rehearsal':d['action']='solo_rehearsal'
                 if d.get('approve') is not True:raise ValueError('Review the fieldwork action before proceeding.')

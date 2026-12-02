@@ -1,3 +1,9 @@
+# New editorial proof
+
+The completed Flashpoint synthetic two-wave mission is documented in `MISSING-EDITION.md` and `examples/editorial-mission.json`. It supersedes the earlier local rehearsal as the primary hackathon demonstration. The older public fashion study and its human-response status below remain separate.
+
+---
+
 # Live integration evidence
 
 Verified 2026-12-01T21:43:24-05:00. Public API documentation and actual account responses were used; credentials are excluded from this record.

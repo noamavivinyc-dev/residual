@@ -1,3 +1,9 @@
+# Current editorial entry
+
+The default homepage is now The Missing Edition. See `MISSING-EDITION.md` for the completed two-wave provider run, actual IDs, evidence, recovery notes and practical limits. The earlier verification below concerns the original research studio at `/studio`.
+
+---
+
 > This file records the earlier offline build. Current live integrations, tests and limitations are documented in [LIVE-VERIFICATION.md](LIVE-VERIFICATION.md).
 
 # Sideways verification — December 1, 2026

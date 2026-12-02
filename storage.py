@@ -30,3 +30,7 @@ class Store:
         with self.connect() as db:
             rows = db.execute("SELECT id,body,updated FROM records WHERE kind='session' ORDER BY updated DESC LIMIT 50").fetchall()
         return [{'id':id,'question':json.loads(body)['adaptive']['question'],'mode':json.loads(body)['adaptive']['mode'],'updated':updated} for id,body,updated in rows]
+    def records(self,kind):
+        with self.connect() as db:
+            rows=db.execute('SELECT id,body,updated FROM records WHERE kind=? ORDER BY updated DESC LIMIT 50',(kind,)).fetchall()
+        return [{'id':id,'body':json.loads(body),'updated':updated} for id,body,updated in rows]

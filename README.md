@@ -1,4 +1,22 @@
-# Sideways / Discovery Studio
+# Sideways / The Missing Edition
+
+**A newsroom that asks before it publishes.**
+
+Give Sideways an editorial objective. It researches overlooked needs, develops three competing products, creates a Flashpoint study, listens to a synthetic reader panel, chooses a follow-up from the disagreement, asks again and builds a revised concept edition. Every section can show the response records behind it. A dedicated minority section preserves a need the leading concept might otherwise erase.
+
+The completed Berkshire Eagle exploration is included as a clearly labeled **recorded provider run**. Both surveys and all 16 response records came from Flashpoint’s actual synthetic panel service. These are fictional readers, not human validation. The follow-up split 4 yes / 3 no / 1 unsure; the agent retained an inconclusive decision.
+
+## Start here
+
+Double-click `START.command`, or run `python3 server.py`, then open **http://127.0.0.1:8765**. On a clean checkout the recorded mission opens automatically without packages, credentials or teammates. Choose **See the revised edition**, expand **Why this exists**, then **Replay the learning loop**. Replay makes no provider calls. `docs/examples/missing-edition.html` is a standalone edition with embedded CSS and response records.
+
+For a new connected mission, install `requirements-live-lock.txt` in a virtual environment and configure the ignored `.env`. The mission has a 6 USDC authorization ceiling within the cumulative wallet ceiling, eight fictional Berkshire readers, two unpublished surveys and no outreach. Anthropic usage is separate from the wallet ceiling. Calls can take minutes; saved checkpoints allow recovery without repeating completed studies. Unknown in-flight payment outcomes require inspection before retrying.
+
+Read [the three-minute pitch](PITCH.md), [submission description](SUBMISSION.md) and [executed evidence and limitations](docs/MISSING-EDITION.md). The original fashion studio remains at **/studio**. Its features and earlier artifacts follow below; start at `/studio` for that demonstration.
+
+---
+
+# Original discovery studio
 
 **Find the opportunity you didn't ask for. Then find out whether anyone wants it.**
 
@@ -42,14 +60,14 @@ ANTHROPIC_API_KEY=your-event-key
 ANTHROPIC_MODEL=claude-sonnet-4-6
 WALLET_ADDRESS=your-public-address
 WALLET_PRIVATE_KEY=your-private-key
-FLASHPOINT_MAX_USDC=3
+FLASHPOINT_MAX_USDC=6
 ```
 
 Open **Connections → Check connections** for read-only Anthropic model and Flashpoint tool-discovery checks. Choose **Live research** for arbitrary questions. With native search, a budget of four searches permits ten model calls per strategy: four planning calls, four search calls, synthesis and audit. Comparison runs both strategies. Actual tokens, search requests and duration are recorded.
 
 ## Real Flashpoint fieldwork
 
-The **Human feedback loop** in Experiment uses the official MCP server at `https://api.flashpoint.ai/mcp` directly. The wallet signs a namespaced challenge to obtain a short-lived JWT. The x402 SDK handles per-call USDC payment on Base. Keys and JWTs stay on the backend. Payments are limited to exact Base USDC, $0.60 per call and the configured cumulative ceiling (3 USDC locally). A file-locked journal reserves authorizations before signing; reservations conservatively include attempts that may not settle.
+The **Human feedback loop** in Experiment uses the official MCP server at `https://api.flashpoint.ai/mcp` directly. The wallet signs a namespaced challenge to obtain a short-lived JWT. The x402 SDK handles per-call USDC payment on Base. Keys and JWTs stay on the backend. Payments are limited to exact Base USDC, $0.60 per call and the configured cumulative ceiling (12 USDC in the owner’s current development environment, including earlier runs). A file-locked journal reserves authorizations before signing; reservations conservatively include attempts that may not settle.
 
 1. **Create survey draft** sends the saved plan; **Continue unpublished draft** handles a provider plan-review step when needed.
 2. **Check instrument** inspects the actual stored assignment, reachable paths and readiness findings. Publication remains disabled until the provider returns `design_verified: true`.

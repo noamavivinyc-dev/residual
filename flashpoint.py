@@ -21,8 +21,8 @@ async def connection(token=None, paid=False, timeout=620):
             await session.initialize()
             yield session
 
-async def call(arguments, token=None, tool='tool_survey'):
-    async with connection(token,paid=True) as session:
+async def call(arguments, token=None, tool='tool_survey',timeout=620):
+    async with connection(token,paid=True,timeout=timeout) as session:
         result=await session.call_tool(tool,arguments)
         return result.model_dump(mode='json')
 def request(plan):

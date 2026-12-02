@@ -105,6 +105,24 @@ class AppTests(unittest.TestCase):
         for payload in ({'action':'draft'},{'action':'email-everyone','approve':True}):
             with self.assertRaises(urllib.error.HTTPError) as err:self.post('/api/study',payload)
             self.assertEqual(err.exception.code,400)
+    def test_editorial_mission_requires_scope_and_restores_evidence(self):
+        with self.assertRaises(urllib.error.HTTPError) as err:self.post('/api/missions',{'objective':'A local editorial goal'})
+        self.assertEqual(err.exception.code,400)
+        mission={'id':'editorial','objective':'A local editorial goal','status':'complete','stage':'edition','receipts':{},'events':[],'waves':[]}
+        server.STORE.put('mission',mission,'editorial')
+        restored=self.get('/api/missions/editorial');self.assertEqual(restored['objective'],mission['objective'])
+        self.assertEqual(self.get('/api/missions')[0]['id'],'editorial')
+        self.assertEqual(self.get('/api/missions/editorial/export')['status'],'complete')
+    def test_recorded_editorial_demo_runs_offline_and_exports_a_portable_edition(self):
+        self.assertEqual(self.get('/api/missions')[0]['id'],'demo')
+        m=self.get('/api/missions/demo');self.assertTrue(m['recorded'])
+        self.assertEqual([w['summary']['n'] for w in m['waves']],[8,8])
+        self.assertEqual(m['decision']['branch'],'inconclusive')
+        with urllib.request.urlopen(self.url+'/edition/demo/download') as r:
+            page=r.read().decode();self.assertIn('attachment',r.headers['Content-Disposition'])
+            self.assertIn('<style>',page);self.assertNotIn('href="/edition.css"',page)
+            self.assertIn('id="response-'+m['waves'][1]['rows'][0]['id']+'"',page)
+            self.assertIn('NOT REPORTED NEWS',page)
 
 class ConfigurationTests(unittest.TestCase):
     def test_env_is_allowlisted_not_executed(self):

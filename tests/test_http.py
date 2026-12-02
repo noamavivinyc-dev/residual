@@ -17,7 +17,7 @@ class HttpTests(unittest.TestCase):
   req=urllib.request.Request(self.url+path,data=json.dumps(obj).encode(),headers={'Content-Type':'application/json'});
   with urllib.request.urlopen(req,timeout=5) as r:return json.load(r)
  def test_home_config(self):
-  self.assertIn(b'Close the loop',self.get('/'));self.assertEqual(json.loads(self.get('/api/config'))['demo'],DEMO)
+  self.assertIn(b'The Missing Edition',self.get('/'));self.assertIn(b'Close the loop',self.get('/studio'));self.assertEqual(json.loads(self.get('/api/config'))['demo'],DEMO)
  def test_workflow(self):
   r=self.post('/api/run',{'mode':'replay','question':DEMO,'budget':6,'strategy':'adaptive'});b=self.post('/api/run',{'mode':'replay','question':DEMO,'budget':6,'strategy':'baseline'});self.assertEqual(r['used'],b['used']);idea=next(i for i in r['ideas'] if i['title']=='The garment fit record');p=self.post('/api/experiment',{'question':DEMO,'idea':idea})['plan'];a=self.post('/api/analyze',{'experiment_id':p['experiment_id'],'counts':{'A':{'n':300,'yes':60},'B':{'n':300,'yes':108}},'provenance':'simulation'});self.assertIn('Rehearsal',a['decision']);self.assertAlmostEqual(a['absolute_lift'],.16)
  def test_flashpoint_requires_approval(self):

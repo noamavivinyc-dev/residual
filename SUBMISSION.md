@@ -1,33 +1,31 @@
-# Sideways submission package
+# Sideways / The Missing Edition
 
-## Project description
+## Short description
 
-Sideways is a curiosity-driven market research studio. It follows promising tangents across industries, searches for counterevidence, and turns surviving hypotheses into preregistered experiments for Flashpoint. A visible evidence trail connects each idea to its sources. Matched creative variants, sample targets, wallet-backed MCP fieldwork and provenance-aware result analysis close the research loop. A clean local workspace preserves discoveries, plans and decisions between sessions.
+An autonomous editorial studio that asks before it publishes. Starting from a newspaper’s audience objective, it researches overlooked needs, proposes competing products, runs a Flashpoint study, chooses a follow-up from the disagreement, asks again and produces a revised concept edition with the response records behind each section.
 
-## What is implemented and tested
+## The application
 
-- Adaptive and direct-only research engines with bounded calls, citations and an evidence audit.
-- A reproducible curated fashion case, clearly labeled as authored.
-- Ezra-derived responsive interface with separate research, evidence and experiment views.
-- Local saved history, background jobs, partial-failure recovery and JSON import/export.
-- Deterministic preregistration and uncertainty-aware analysis, with simulation/synthetic safeguards.
-- Flashpoint wallet authentication, capped x402 payments, actual survey creation/QA/publication, persistent fieldwork and response-driven follow-up requests.
+The Berkshire Eagle challenge concerns subscriber growth among people it may not currently reach. The Missing Edition explores a concrete precursor: what recurring editorial service could earn those readers’ attention? Its creative output is a newspaper-shaped product prototype. It preserves a minority need as a standing section.
 
-See `docs/VERIFICATION.md` for executed tests. Authenticated live research, native web search, wallet sign-in, tool discovery and survey creation/repair/publication have been exercised. The solo rehearsal exercises response interpretation and a separate unpublished follow-up using explicitly fictional local answers. Human responses and a real-human second wave remain pending. See `docs/LIVE-VERIFICATION.md`.
+## Complete implementation
 
-## Demo sequence
+- Standalone app using Flashpoint’s MCP, wallet authentication and capped x402 authorizations.
+- Bounded live research, source-linked concepts and persistent mission checkpoints.
+- Two actual unpublished surveys, an eight-person synthetic panel reused across both and 16 stored responses.
+- Answer-driven follow-ups ranked with a disclosed heuristic; yes/no actions saved before wave two.
+- A strict-majority rule that returns inconclusive for 4 yes / 3 no / 1 unsure.
+- A revised concept edition, minority coverage, per-section evidence inspection, raw export and portable HTML.
+- A clearly labeled offline recorded replay, plus the original research studio at `/studio`.
 
-Open the saved live run → inspect its cited sources, counterevidence and audit → open the separately labeled garment-fit-record study → show the actual QA repair and live response link → read actual responses when available → explain the next unpublished draft and uncertainty. Keep the authored offline case as a labeled fallback.
+## Executed result
 
-Use the three-minute script in `PITCH.md`. If the provider connection is available, demonstrate the real survey receipt and its randomized instrument; otherwise identify the handoff as an exported draft request.
+Five fictional readers chose the weekend guide, two chose civic explainers and one chose the newcomer guide. The edition combines the leading concept with practical resources and an accountability corner. The follow-up left access-versus-relevance unresolved. No human validation, subscriber growth, causal effect or Berkshire Eagle affiliation is claimed.
 
-## Event-day completion
+See `docs/MISSING-EDITION.md` for actual IDs, receipts, recovery notes, cost and limits. `PITCH.md` contains the three-minute presentation.
 
-1. The supplied organizer materials establish December 1–3, a 48-hour hybrid event and three-minute pitches on December 3, 5–6 p.m. Eastern. Confirm prebuilt-code rules, team size, judging weights, submission format and exact cutoff; see `docs/EVENT-BRIEF.md`.
-2. Add event credentials to `.env`. Check connections, execute an unfamiliar live brief, inspect every material source and retain the exported run with usage/latency.
-3. Create an unpublished Flashpoint draft. Inspect the actual survey/conversation identifiers, status, randomization and outcome coding. Publishing or recruiting requires a separate deliberate action in the provider account.
-4. Record the demo, provide the required public repository or URL only if the rules demand it, and submit through the organizer's form. The local app has not been publicly deployed or submitted.
+## Run and delivery
 
-## Reproducible delivery
+Run `python3 server.py`, then open `http://127.0.0.1:8765`. A clean checkout opens the recorded mission without credentials or packages. Optional live dependencies are pinned in `requirements-live-lock.txt`.
 
-The source ZIP excludes credentials, local research data, logs, caches, the virtual environment and Git internals. A new machine can run the full offline app with Python alone; optional MCP dependencies are pinned in `requirements-live-lock.txt`. The original scheduling and statistical validation remain in place; search and Flashpoint integration have been extended.
+Prepared locally; not publicly deployed or submitted. The supplied kickoff explicitly permits synthetic respondents and describes a Berkshire Eagle prize. Full eligibility rules, judging weights, prebuilt-code policy and the exact cutoff have not been verified. Earlier studio code was reused and extended. UI/font provenance is documented in `docs/UI-PROVENANCE.md`.

@@ -1,18 +1,9 @@
-Sideways live integration build — December 1, 2026 (Eastern)
+The Missing Edition — December 1, 2026 Eastern
 
-Python: 51 tests passed.
-JavaScript decision brief: 5 tests passed.
-JavaScript syntax: app.js and study.js passed node --check.
-Dependency consistency: pip check passed.
-Desktop browser: saved discoveries, fieldwork controls, connection authentication,
-actual survey/publication identifiers, public link and action preview verified.
-Respondent landing page opened; no agent-submitted answer.
-Live research: adaptive and direct-only, 4 searches / 10 model calls each.
-Actual Flashpoint: wallet auth, tool discovery, draft, QA repair, publication,
-response review via background job. Zero completed responses; follow-up withheld.
-Payment reservations: 3 USDC within a 3 USDC ceiling.
-No independent quality benchmark, human demand validation or event submission.
-See docs/LIVE-VERIFICATION.md for exact scope and limitations.
+Python: 61 tests passed, no skips (unittest discover -s tests).
+JavaScript: 5 tests passed (node --test tests/test_brief.cjs).
+Syntax: static/mission.js and static/app.js passed node --check.
+Dependencies: pip check passed.
+Original curated benchmark passed, no real-world demand conclusion.
 
-Solo rehearsal: 12 fictional answers, synthetic-only analysis, adapted questionnaire
-and actual unpublished Flashpoint follow-up draft created. Real survey untouched.
+See docs/MISSING-EDITION.md for actual provider evidence and browser coverage.
