@@ -1,0 +1,47 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-03T08:20:00Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "Legwork — pitch deck",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "how",
+    "guess",
+    "close"
+  ],
+  "sections": {
+    "s1": {
+      "description": "What Legwork is, and the room scans in to answer.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "How it works, in five steps.",
+      "start": "how"
+    },
+    "s3": {
+      "description": "Last night’s run: its locked guess was off by 40 points.",
+      "start": "guess"
+    },
+    "s4": {
+      "description": "What it cost, and the close.",
+      "start": "close"
+    }
+  },
+  "faces": {
+    "geist": {
+      "family": "Geist",
+      "href": "https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap"
+    }
+  },
+  "designSystems": []
+}
