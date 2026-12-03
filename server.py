@@ -13,10 +13,11 @@ from study import perform as perform_study, study_state
 from rehearsal import perform as perform_rehearsal
 import missions
 from residual import pipeline as residual, fieldwork
+import legwork
 
 ROOT = Path(__file__).parent
 STATIC_FILES = ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css',
-                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js','/qr.js')
+                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js','/qr.js','/legwork.js','/legwork.css')
 
 def wallet_headroom():
     """Local spending cap and what is left under it (no secrets)."""
@@ -44,10 +45,58 @@ def study_card(r):
             'sealed':any(x.get('label')=='baseline' for x in b.get('seals',[])),'edition':bool(b.get('edition')),
             'spent':round(sum(x.get('usdc') or 0 for x in b.get('spend',[])),2)}
 
+def legwork_card(r):
+    a=r['body'];story=(a.get('pick') or {}).get('story') or {}
+    head=(a.get('filed') or a.get('draft') or {}).get('headline') or story.get('headline')
+    return {'id':r['id'],'headline':head,'status':a['status'],'stage':a['stage'],'rehearsal':a.get('rehearsal'),
+            'filed':bool(a.get('filed')),'real':len((a.get('room') or {}).get('rows') or []),'updated':r['updated'],
+            'spent':legwork.spent(a)}
+
+def legwork_get(handler,path):
+    parts=[p for p in path.split('/') if p]
+    if path=='/' or (parts and parts[0]=='legwork' and len(parts)<=3):
+        handler.reply((ROOT/'static/legwork.html').read_bytes(),kind='text/html');return True
+    if path=='/api/legwork':
+        handler.reply([legwork_card(r) for r in STORE.records('assignment') if not r['body'].get('archived')]);return True
+    if len(parts)==3 and parts[:2]==['api','legwork']:
+        a=STORE.get('assignment',parts[2])
+        if not a:handler.reply({'error':'Assignment not found'},404);return True
+        handler.reply({**legwork.public(a),'wallet':wallet_headroom(),'busy':legwork.RUN_LOCK.locked()});return True
+    return False
+
+def legwork_post(handler,path,d):
+    parts=[p for p in path.split('/') if p]
+    if parts[:2]!=['api','legwork']:return False
+    if legwork.RUN_LOCK.locked():raise ValueError('Another Legwork step is running. Wait for it to finish.')
+    rehearsal=d.get('rehearsal') is True
+    if path=='/api/legwork':
+        if not configuration()['live']:raise ValueError('Connect the Anthropic key first.')
+        if not rehearsal:
+            if d.get('approve') is not True:raise ValueError('Approve the Flashpoint spending ceiling first.')
+            if not configuration()['flashpoint']:raise ValueError('Connect the Flashpoint wallet first.')
+        a=legwork.create(STORE,rehearsal=rehearsal,limit_usdc=d.get('limit_usdc'))
+        legwork.background(legwork.run,STORE,a['id']);handler.reply({'id':a['id']},202);return True
+    if len(parts)!=4:raise ValueError('Unknown Legwork action.')
+    a=legwork.get(STORE,parts[2]);action=parts[3]
+    paid_step=not a.get('rehearsal')
+    if action=='acknowledge':handler.reply(legwork.public(legwork.acknowledge(STORE,a['id'])));return True
+    if action=='archive':
+        a['archived']=True;STORE.put('assignment',a,a['id']);handler.reply({'ok':True});return True
+    if paid_step and d.get('approve') is not True:raise ValueError('Approve this paid Flashpoint step first.')
+    if action=='resume':
+        if a['status'] not in ('needs_attention','queued'):raise ValueError('This assignment is not waiting to resume.')
+        if a.get('draft'):raise ValueError('The draft is done; continue with the room steps.')
+        legwork.background(legwork.run,STORE,a['id']);handler.reply({'id':a['id']},202);return True
+    if action=='room':
+        if d.get('step') not in ('build','publish','read','file'):raise ValueError('Unknown room step.')
+        legwork.background(legwork.room_step,STORE,a['id'],d['step'],d.get('params') or {})
+        handler.reply({'id':a['id']},202);return True
+    raise ValueError('Unknown Legwork action.')
+
 def residual_get(handler,path):
     """Read-only Residual routes. Returns True when handled."""
     parts=[p for p in path.split('/') if p]
-    if path=='/': handler.reply((ROOT/'static/residual.html').read_bytes(),kind='text/html');return True
+    if path=='/residual': handler.reply((ROOT/'static/residual.html').read_bytes(),kind='text/html');return True
     if len(parts)==2 and parts[0] in ('eagle','room','s'):
         page={'eagle':'eagle.html','room':'room.html','s':'residual.html'}[parts[0]]
         handler.reply((ROOT/'static'/page).read_bytes(),kind='text/html');return True
@@ -193,6 +242,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
+        if legwork_get(self,path): return
         if residual_get(self,path): return
         if path=='/missing-edition': return self.reply((ROOT/'static/mission.html').read_bytes(),kind='text/html')
         if path=='/studio': return self.reply((ROOT/'static/index.html').read_bytes(),kind='text/html')
@@ -240,6 +290,7 @@ class Handler(BaseHTTPRequestHandler):
             d=json.loads(self.rfile.read(n),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Non-finite JSON value')))
             if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
             load_env();path=self.path
+            if legwork_post(self,path,d): return
             if residual_post(self,path,d): return
             if path=='/api/connections': return self.reply(check_connections())
             if path=='/api/missions':

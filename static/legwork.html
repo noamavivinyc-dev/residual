@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legwork — an AI reporter that goes and asks</title>
+<meta name="description" content="Legwork reads the local news, finds a story that never heard from the people it affects, asks them through Flashpoint, follows up on what surprised it, and writes the story.">
+<link rel="icon" href="/assets/residual.svg">
+<link rel="stylesheet" href="/residual.css">
+<link rel="stylesheet" href="/legwork.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Legwork home">
+      <svg class="lw-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" class="lw-mark-page"/><line x1="7" y1="9" x2="17" y2="9" class="lw-mark-line"/><line x1="7" y1="13" x2="13" y2="13" class="lw-mark-line"/><circle cx="17" cy="15" r="3" class="lw-mark-dot"/></svg>
+      <span>Legwork</span>
+    </a>
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <span class="nav-fill"></span>
+    <span class="lw-wallet" id="wallet"></span>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main id="app" class="lw" aria-live="polite"></main>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="confirm" class="confirm">
+  <form method="dialog">
+    <p class="kicker">Needs your approval</p>
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-body"></p>
+    <p class="confirm-cost" id="confirm-cost"></p>
+    <menu>
+      <button value="cancel" class="btn btn-quiet">Cancel</button>
+      <button value="ok" id="confirm-ok" class="btn btn-ink">Approve</button>
+    </menu>
+  </form>
+</dialog>
+<script src="/qr.js"></script>
+<script src="/legwork.js"></script>
+</body>
+</html>
