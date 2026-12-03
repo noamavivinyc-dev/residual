@@ -20,14 +20,14 @@ Run: `PORT=8877 .venv/bin/python server.py`, open http://127.0.0.1:8877. Residua
 
 1. **Real reporting run** (needs your OK; ceiling $5, about 6 paid calls, takes 10–40 min depending on the synthetic panel). Home → "Start an assignment".
 2. **Read the draft.** If the story or questions are weak, run another (another ≤ $5; wallet headroom is about $15).
-3. **Done: the room survey is live** (built and published for $2.00): https://flashpointopinions.com/004cd70d-8483-4657-aaff-4f3d8a9e8549. The QR codes on the slides and the stage open https://residual-research.vercel.app/scan, a phone page whose button opens the survey.
+3. **Done: the room survey is live** (built and published for $2.00): https://flashpointopinions.com/004cd70d-8483-4657-aaff-4f3d8a9e8549. The QR codes on the slides and the demo open https://residual-research.vercel.app/scan, a phone page whose button opens the survey.
 4. *Optional, your call:* post the public link in the hackathon Discord in the afternoon. People opt in by clicking; nobody is emailed. Early real answers mean a filed story exists before you walk in, which is the fallback if the live read is slow.
-5. **At the pitch:** follow the script. On the stage, Last call has the 30-second countdown and the **File the story** button (one read, about $0.50, then about 20–40 s to rewrite). Press it once.
+5. **At the pitch:** open http://127.0.0.1:8877/ (the demo is the front page) and follow the script. **File the story** is always in the top right corner, and big on the Your turn scene with the 30-second countdown (one read, about $0.50, needs at least 3 answers, then about 20–40 s to rewrite). Press it once.
 
 ## Pitch, 3 minutes
 
 The script is in [docs/PITCH-SCRIPT.md](docs/PITCH-SCRIPT.md) and at https://residual-research.vercel.app/script.
-Slides 1, 2 and 4 bracket a live demo on the stage (`/legwork/5999989b7f90/stage`); slide 3 is the backup.
+Slides 1, 2 and 4 bracket the live demo (http://127.0.0.1:8877/, or `/legwork/5999989b7f90`); slide 3 is the backup. The working pages moved: start or rehearse at `/assignments`, the full story and room controls at `/legwork/<id>/story`.
 Public slides: https://residual-research.vercel.app/ (N shows the notes). The old research demo is at `/research`.
 
 ## Likely questions

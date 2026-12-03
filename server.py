@@ -54,12 +54,12 @@ def legwork_card(r):
 
 def legwork_get(handler,path):
     parts=[p for p in path.split('/') if p]
-    if len(parts)==3 and parts[0]=='legwork' and parts[2]=='stage':
-        handler.reply((ROOT/'static/stage.html').read_bytes(),kind='text/html');return True
-    if len(parts)==3 and parts[0]=='legwork' and parts[2]=='scan':
-        handler.reply((ROOT/'static/scan.html').read_bytes(),kind='text/html');return True
-    if path=='/' or (parts and parts[0]=='legwork' and len(parts)<=3):
-        handler.reply((ROOT/'static/legwork.html').read_bytes(),kind='text/html');return True
+    def page(name):handler.reply((ROOT/'static'/name).read_bytes(),kind='text/html');return True
+    # The demo is the front door: / plays the newest assignment, /legwork/<id> plays that one.
+    # The working pages (start, watch it report, publish the room) live at /assignments and /legwork/<id>/story.
+    if path=='/' or (len(parts)==2 and parts[0]=='legwork') or (len(parts)==3 and parts[0]=='legwork' and parts[2]=='stage'):return page('stage.html')
+    if len(parts)==3 and parts[0]=='legwork' and parts[2]=='scan':return page('scan.html')
+    if path=='/assignments' or (parts and parts[0]=='legwork' and len(parts)<=3):return page('legwork.html')
     if path=='/api/legwork':
         handler.reply([legwork_card(r) for r in STORE.records('assignment') if not r['body'].get('archived')]);return True
     if len(parts)==3 and parts[:2]==['api','legwork']:

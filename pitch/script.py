@@ -1,7 +1,7 @@
 # The presenter script: one source for the slides' speaker notes, the /script page and PITCH-SCRIPT.md.
-# Three minutes. Slides 1, 2 and 4 are presented; the middle is the live stage; slide 3 is the backup.
+# Three minutes. Slides 1, 2 and 4 are presented; the middle is the live demo; slide 3 is the backup.
 
-STAGE = 'http://127.0.0.1:8877/legwork/5999989b7f90/stage'
+STAGE = 'http://127.0.0.1:8877/'
 
 PARTS = [
     {'slide': 'cover', 'title': 'Slide 1: Cover', 'time': '0:00 to 0:20',
@@ -14,24 +14,24 @@ PARTS = [
              'Legwork reads every local story and picks the one where nobody asked the people it affects. Before it asks '
              'anyone, it writes down what it expects them to say and locks that guess. It tests its questions on simulated '
              'people, then asks real ones, and writes the story only from what real people said.'],
-     'do': ['Switch to the stage window. Press F for full screen, then 4 to jump to Reads.']},
-    {'slide': None, 'title': 'Live demo on the stage', 'time': '0:45 to 2:30',
+     'do': ['Switch to the demo window (http://127.0.0.1:8877/). Press F for full screen, then 3 to jump to Reads.']},
+    {'slide': None, 'title': 'Live demo', 'time': '0:45 to 2:30',
      'steps': [
-         ('Reads', 'Last night it read 18 local stories from 13 outlets.', 'Right arrow.'),
-         ('Picks', 'It picked Hampshire College closing. None of the coverage quoted a single student.', 'Right arrow.'),
-         ('Guesses', 'Before asking anyone, it locked a guess: about half of students would say the closure has little or '
-                     'no effect on them.', 'Right arrow.'),
-         ('Asks', 'It tested its questions on ten simulated students. Seven of ten said they would feel it. Its guess was '
-                  'off by forty points.', 'Right arrow.'),
-         ('Digs in', 'So it called the same ten back. Five of ten named harder scheduling.',
-          'Right arrow to Last call. The 30-second countdown starts on its own.'),
-         ('Last call', 'Your turn. Thirty seconds. Simulated people only test the questions. The story gets filed from real '
+         ('Reads', 'Last night it read 18 local stories from 13 outlets.', 'Next (or the right arrow).'),
+         ('Picks', 'It picked Hampshire College closing. None of the coverage quoted a single student.', 'Next.'),
+         ('Guesses', 'Before asking anyone, it locked a bet: about half of students would say the closure has little or '
+                     'no effect on them.', 'Next.'),
+         ('Asks', 'It tested its questions on ten simulated students. It guessed 52 percent would shrug it off. Only two '
+                  'in ten did: seven of ten said it would hit their plans.', 'Next, twice.'),
+         ('Digs in', 'So it called the same ten back to ask why. Five of ten named harder scheduling.',
+          'Next twice, to Your turn. The 30-second countdown starts on its own.'),
+         ('Your turn', 'Your turn. Thirty seconds. Simulated people only test the questions. The story gets filed from real '
                        'people, and that’s you.',
-          'When the clock hits zero, click File the story and approve the read (about $0.50). Press it once. Filing runs in '
-          'the background, so keep going.'),
-         ('Drafts', 'This is the draft from the test run. It says up front that those answers were simulated.',
-          'Right arrow once the chip at the bottom says Filed.'),
-         ('Files', 'Filed from real answers in this room. Here’s what changed once real people answered.',
+          'When the clock hits zero, click File the story (the big button, or the one in the top right corner) and approve '
+          'the read (about $0.50). Press it once. Filing runs in the background, so keep going.'),
+         ('Writes', 'This is the draft from the test run. It says up front that those answers were simulated.',
+          'Next once the button in the top right corner says Filed.'),
+         ('Files', 'Filed from real answers in this room. Gray is the test run, blue is you. Here’s what changed.',
           'Read one real quote out loud, then switch back to the slides and go to slide 4.'),
      ]},
     {'slide': 'close', 'title': 'Slide 4: Close', 'time': '2:30 to 3:00',
@@ -39,7 +39,7 @@ PARTS = [
              'is checked word for word against the answer it came from.',
              'A reporter that goes and asks, on every story.'],
      'do': ['Leave this up for questions. The QR code still works.']},
-    {'slide': 'guess', 'title': 'Slide 3: Backup, only if the stage fails', 'time': 'in place of the demo',
+    {'slide': 'guess', 'title': 'Slide 3: Backup, only if the demo fails', 'time': 'in place of the demo',
      'say': ['Before it asked anyone, it locked a guess: most students wouldn’t feel Hampshire closing. Ten simulated '
              'students said the opposite, seven in ten. Off by forty points. So it asked a follow-up, and the reason was '
              'scheduling. Simulated answers only test the questions. The story gets filed from real ones, which is you.'],
@@ -60,8 +60,8 @@ QUESTIONS = [
 
 FALLBACKS = [
     'Filing fails because fewer than three people answered: go to slide 3, then slide 4.',
-    'The stage won’t load: present slides 1 to 4 in order, with slide 3 as the demo.',
-    'Flashpoint is slow: keep talking over the Drafts scene. The chip at the bottom turns to Filed on its own.',
+    'The demo won’t load: present slides 1 to 4 in order, with slide 3 as the demo.',
+    'Flashpoint is slow: keep talking over the Writes scene. The button in the top right corner turns to Filed on its own.',
 ]
 
 
@@ -80,7 +80,7 @@ def notes(slide):
 
 def markdown(deck_url, scan_url):
     out = ['# Legwork: the 3-minute pitch', '',
-           f'Slides: {deck_url} (arrow keys; N shows these notes). Stage: {STAGE} (run the server first). '
+           f'Slides: {deck_url} (arrow keys; N shows these notes). Demo: {STAGE} (run the server first). '
            f'The QR code opens {scan_url}, which opens the room survey.', '']
     for p in PARTS:
         out += [f'## {p["title"]} ({p["time"]})', '']

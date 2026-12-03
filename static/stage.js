@@ -1,14 +1,14 @@
-/* Legwork stage: plays a real assignment as a live show.
-   One particle field runs underneath everything. Every respondent is a cluster of dots, and their answer is
-   where those dots land. Real people in the room arrive as blue dots. Paid steps still ask for approval. */
+/* Legwork stage: the demo. One idea per screen, one particle field underneath everything.
+   Every respondent is a cluster of dots; real people from the room arrive as blue dots.
+   The File button is always in the top right corner. Paid steps still ask for approval first. */
 (function () {
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ID = location.pathname.split('/').filter(Boolean)[1];
-  const stageEl = $('#stage'), logEl = $('#log'), railEl = $('#rail'), tipEl = $('#tip');
+  let ID = location.pathname.split('/').filter(Boolean)[1] || null;   // at / the demo opens the newest assignment
+  const stageEl = $('#stage'), railEl = $('#rail'), tipEl = $('#tip'), pillEl = $('#file'), hintEl = $('#hint'), backEl = $('#back'), nextEl = $('#next');
   const rand = Math.random;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -282,27 +282,7 @@
     }
     return { pts, step, r };
   }
-  /* People stacked into bars: each person is an equal slab, so a full bar is everyone. */
-  function stack(slots, picks, n) {
-    const rs = slots.map(box), r0 = rs[0];
-    n = Math.max(1, n || picks.length);
-    const step = clamp(Math.min(r0.height / n / 2, r0.width / 11), 2.6, 7.5);
-    const cols = Math.max(3, Math.floor(r0.width / step)), rows = Math.max(1, Math.floor(r0.height / n / step));
-    const fill = rs.map(() => 0), groups = [];
-    picks.forEach(bi => {
-      const pts = [];
-      if (bi >= 0 && rs[bi]) {
-        const r = rs[bi], x0 = r.left + (r.width - cols * step) / 2 + step / 2;
-        for (let row = 0; row < rows; row++) {
-          const y = r.bottom - step / 2 - (fill[bi] + row) * step;
-          for (let col = 0; col < cols; col++) pts.push({ x: x0 + col * step, y });
-        }
-        fill[bi] += rows;
-      }
-      groups.push(pts);
-    });
-    return { groups, step, per: cols * rows, cols, rows };
-  }
+
   function disc(el, n, step) {
     const r = box(el), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.min(r.width, r.height) / 2;
     const s = Math.min(step, R / Math.sqrt(n) * 1.7), pts = [];
@@ -331,10 +311,6 @@
   function openLabel(qn) { const q = (qn && qn.questions || []).find(x => x.type === 'open'); return q && q.label; }
   /* www.example.com and example.com are one outlet. Older runs logged them as two, so the log line is corrected to match. */
   const outletCount = () => new Set((A.sources || []).map(s => (s.domain || '').replace(/^www\./, ''))).size;
-  function events(stages, last) {
-    const ev = (A.events || []).filter(e => stages.indexOf(e.stage) >= 0);
-    return last ? ev.slice(-last) : ev;
-  }
   const W1 = () => (A.waves || [])[0] || { rows: [], questionnaire: { questions: [] } };
   const W2 = () => (A.waves || [])[1] || { rows: [], questionnaire: { questions: [] } };
   function gapQ() {
@@ -345,187 +321,49 @@
     const expected = list.map(([k], i) => g && g.expected ? Number(g.expected[k] || 0) : Number((eq.expected_pct || [])[i] || 0));
     return { g, q, list, expected, label: q.label };
   }
-
-  /* ---------------- the event log along the bottom ---------------- */
-  const Log = (function () {
-    let queue = [], timer = 0;
-    function push(e) {
-      const span = h('span'), li = h('li', null, h('time', null, time(e.at)), span);
-      logEl.append(li);
-      let msg = String(e.message || '');
-      if (e.stage === 'scan') msg = msg.replace(/from \d+ outlets/, 'from ' + outletCount() + ' outlets');
-      if (A && A.rehearsal) msg = msg.replace(/\b(r)eal (people|answers?|respondents?)\b/gi, (m, r, w) => (r === 'R' ? 'Simulated ' : 'simulated ') + w);
-      typewrite(span, msg, 110);
-      const items = $$('li', logEl);
-      items.forEach((x, i) => { x.classList.toggle('old', i < items.length - 1); x.classList.toggle('older', i < items.length - 2); });
-      while (logEl.children.length > 3) logEl.firstChild.remove();
-    }
-    function next() { const e = queue.shift(); if (!e) return; push(e); timer = setTimeout(next, 460); }
-    return {
-      play(list) { clearTimeout(timer); queue = list.slice(); next(); },
-      add(e) { queue.push(e); if (queue.length === 1) { clearTimeout(timer); next(); } }
-    };
-  })();
-
-  /* ---------------- scenes ---------------- */
-  const S = {};
-
-  S.title = {
-    name: 'Legwork', beats: 1,
-    build() {
-      const started = (A.events || [])[0];
-      this.word = h('div', { class: 'st-word slot' });
-      this.parts = [h('p', { class: 'st-h3 rv' }, 'An AI reporter that goes and asks.'),
-        h('p', { class: 'st-mono rv' }, 'On assignment in Amherst, Massachusetts' + (started ? ' since ' + time(started.at).replace(/:\d\d (?=[AP]M)/, ' ') : ''))];
-      return h('section', { class: 'st-scene st-title' }, h('h1', { class: 'sr' }, 'Legwork'), this.word, this.parts);
-    },
-    beat() { reveal(this.parts, 260, 700); },
-    form() {
-      const t = textDots(this.word, 'Legwork');
-      return t.pts.map(p => ({ x: p.x, y: p.y, c: 'ink', s: t.step * .58, d: (p.x - t.r.left) / t.r.width * 700 + rand() * 260 }));
-    },
-    log: () => events(['scan'], 1)
-  };
-
-  /* Right after the title the wordmark's dots become the room's QR code, so the room answers during the demo. */
-  S.scan = {
-    name: 'Scan', beats: 1,
-    build() {
-      this.url = qrUrl();
-      this.qr = h('div', { class: 'st-qr slot' });
-      this.parts = [h('h2', { class: 'st-display rv' }, 'Scan now.'),
-        h('p', { class: 'st-h3 rv' }, 'You’re the last round of reporting. Three questions, under a minute, no names.'),
-        h('p', { class: 'st-p rv' }, 'Before this demo ends, Legwork reads your answers and rewrites the story with them.'),
-        h('p', { class: 'st-url rv' }, (this.url || '').replace('https://', ''))];
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-room' }, h('div', { class: 'st-room-text' }, this.parts), this.qr));
-    },
-    beat(b, live) { reveal(this.parts, 220, live ? 500 : 0); paintQR(this, live); },
-    form() { return qrDots(this.qr, this.url); },
-    log: () => []
-  };
-
-  S.how = {
-    name: 'How', beats: 1,
-    build() {
-      const src = A.sources || [];
-      const steps = [['Reads', src.length + ' local stories from ' + outletCount() + ' outlets.'],
-        ['Picks', 'The one where nobody asked the people it affects.'],
-        ['Guesses', 'Writes down what it expects them to say, and locks it.'],
-        ['Asks', 'Tests its questions on simulated people, then asks real ones.'],
-        ['Writes', 'The story, from what people said. Every quote checked.']];
-      this.nodes = [];
-      this.cols = steps.map(([t, p], i) => {
-        const node = h('i', { class: 'st-node' + (i === 4 ? ' people' : '') });
-        this.nodes.push(node);
-        return h('div', { class: 'st-step rv' }, h('h3', { class: 'st-h2' + (i === 4 ? ' st-people-word' : '') }, t), node, h('p', { class: 'st-p' }, p));
-      });
-      this.head = h('h2', { class: 'st-h2 st-how-h rv' }, 'Local news rarely has time to ask the people a story is about. Legwork does the asking.');
-      this.key = h('p', { class: 'st-small rv' }, 'Gray is everything before anyone answers. Blue is real people’s answers.');
-      return h('section', { class: 'st-scene st-how' }, this.head, h('div', { class: 'st-steps' }, this.cols), this.key);
-    },
-    beat(b, live) { reveal([this.head].concat(this.cols, [this.key]), 140, live ? 100 : 0); },
-    form() { return []; },
-    after() {
-      const ns = this.nodes.map(center);
-      Field.stream({ x0: -20, x1: Field.W + 20, y: ns[0].y, nodes: ns.map(n => n.x), spread: clamp(Field.H * .05, 24, 60), blueAt: 3, n: Math.min(1100, Field.N - 300) });
-    },
-    log: () => []
-  };
-
-  S.reads = {
-    name: 'Reads', beats: 2,
-    build() {
-      const src = A.sources || [], outlets = outletCount();
-      this.count = h('span', { class: 'st-count' }, '0');
-      this.items = src.map(s => h('li', { 'data-id': s.id || '' }, h('span', { class: 'st-mono' }, (s.domain || '').replace(/^www\./, '')), h('span', null, s.title || s.url)));
-      this.feed = h('ul', { class: 'st-feed' }, this.items);
-      return h('section', { class: 'st-scene st-reads' },
-        h('div', { class: 'st-reads-head' }, this.count, h('p', { class: 'st-h3' }, 'local news items read this week, from ' + outlets + ' outlets')),
-        this.feed);
-    },
-    beat(b, live) {
-      if (b === 0) {
-        const n = this.items.length;
-        this.items.forEach((li, i) => later(live ? 300 + i * 115 : 0, () => {
-          li.classList.add('on'); li.classList.add('hot');
-          this.count.textContent = String(i + 1);
-          if (live) { const c = center(li); Field.pulse(c.x, c.y, 2.2); }
-          later(420, () => li.classList.remove('hot'));
-        }));
-        if (!live) this.count.textContent = String(n);
-      } else {
-        const pick = A.pick || {}, cands = pick.candidates || [], chosen = cands[pick.chosen || 0] || {};
-        const ids = new Set(cands.flatMap(c => c.source_ids || [])), mine = new Set(chosen.source_ids || []);
-        this.items.forEach(li => { li.classList.add('on'); const id = li.getAttribute('data-id'); li.classList.toggle('cand', ids.has(id)); li.classList.toggle('pick', mine.has(id)); });
-        this.feed.classList.add('judged');
-      }
-    },
-    form(b) {
-      if (b === 0) return [];
-      const out = [];
-      this.items.forEach(li => {
-        if (!li.classList.contains('cand') && !li.classList.contains('pick')) return;
-        const r = box(li), mine = li.classList.contains('pick');
-        for (let x = r.left; x < r.right; x += 5) for (let k = 0; k < (mine ? 2 : 1); k++)
-          out.push({ x, y: r.bottom - 1 - k * 4, c: mine ? 'ink' : 'muted', a: mine ? 1 : .7, s: 1.8, d: (x - r.left) * .9 });
-      });
-      return out;
-    },
-    log: b => b === 0 ? events(['scan']) : events(['pick'])
-  };
-
-  S.pick = {
-    name: 'Picks', beats: 1,
-    build() {
-      const pick = A.pick || {}, cands = pick.candidates || [], chosen = cands[pick.chosen || 0] || {};
-      this.head = h('h2', { class: 'st-display' }, '');
-      this.under = h('div', { class: 'st-underline slot' });
-      this.text = chosen.headline || '';
-      const others = cands.filter(c => c !== chosen);
-      this.parts = [
-        h('div', { class: 'rv' }, h('p', { class: 'st-small' }, 'Missing from the coverage it read'), h('p', { class: 'st-h3' }, chosen.missing_voice || '')),
-        h('div', { class: 'rv' }, h('p', { class: 'st-small' }, 'Also considered'), h('ul', { class: 'st-also' }, others.map(c => h('li', null, c.headline))))];
-      return h('section', { class: 'st-scene st-pick' }, this.head, this.under, h('div', { class: 'st-pick-grid' }, this.parts));
-    },
-    beat(b, live) {
-      if (live) scramble(this.head, this.text, 1100); else this.head.textContent = this.text;
-      reveal(this.parts, 240, live ? 900 : 0);
-    },
-    form() {
-      const r = box(this.under), out = [];
-      for (let x = r.left; x < r.right; x += 6) for (let k = 0; k < 3; k++) out.push({ x, y: r.top + 4 + k * 5, c: 'ink', a: k ? .5 : 1, s: 2, d: 300 + (x - r.left) * .7 });
-      return out;
-    },
-    log: () => events(['pick'])
-  };
-
-  function chart(list, opt) {
-    opt = opt || {};
-    const cols = list.map(([k, t], i) => {
-      const slot = h('div', { class: 'st-barslot slot' }), ghost = h('div', { class: 'st-ghost' }), num = h('b', { class: opt.people ? 'people' : '' }, ''),
-        sub = h('span'), pair = opt.pair ? [h('div', { class: 'st-barslot slot' }), h('div', { class: 'st-barslot slot' })] : null;
-      if (!pair) slot.append(ghost);
-      const col = h('div', { class: 'st-col' }, pair ? h('div', { class: 'st-pair' }, pair) : slot, h('div', { class: 'st-num' }, num, sub), h('p', { class: 'st-opt', title: t }, t));
-      return { k, t, i, col, slot, ghost, num, sub, pair };
-    });
-    return { cols, el: h('div', { class: 'st-chart' }, cols.map(c => c.col)) };
+  const clockTime = iso => time(iso).replace(/:\d\d (?=[AP]M)/, ' ');
+  const realWord = () => A.rehearsal ? 'simulated room answers' : 'real answers';
+  /* The surprise in one plain clause: "7 of 10 said …". The model's own comparison after it is dropped. */
+  function finding() {
+    const f = String((A.surprise || {}).finding || '').trim();
+    const first = f.split(/,\s*(?:though|but|while|whereas)\b/i)[0].trim();
+    return first ? first.replace(/[.;:,]*$/, '.') : '';
   }
-  function people(rows, label) {
-    const ol = openLabel(label);
-    const items = rows.map((r, i) => {
-      const d = h('div', { class: 'st-disc slot' });
-      const el = h('div', { class: 'st-person', 'data-i': i, tabindex: 0 }, d, h('span', { class: 'st-mono' }, shortId(r.id)));
-      el.addEventListener('pointerenter', e => tip(e, r, ol));
-      el.addEventListener('pointerleave', untip);
-      el.addEventListener('focus', e => tip(e, r, ol));
-      el.addEventListener('blur', untip);
+
+  /* ---------------- people: one cluster of dots per respondent ---------------- */
+  function crowd(rows, qn, opt) {
+    opt = opt || {};
+    const ol = openLabel(qn);
+    const items = rows.map(r => {
+      const d = h('div', { class: 'st-disc' });
+      const el = h('div', { class: 'st-person', tabindex: ol ? 0 : null }, d);
+      if (ol) {
+        el.addEventListener('pointerenter', e => tip(e, r, ol, opt.real));
+        el.addEventListener('pointerleave', untip);
+        el.addEventListener('focus', e => tip(e, r, ol, opt.real));
+        el.addEventListener('blur', untip);
+      }
       return { el, d, r };
     });
-    return { items, el: h('div', { class: 'st-people' }, items.map(x => x.el)) };
+    return { items, el: h('div', { class: 'st-crowd' + (opt.cls ? ' ' + opt.cls : '') }, items.map(x => x.el)) };
   }
-  function tip(e, row, olab) {
-    const said = olab ? (row.answers || {})[olab] : '';
-    fill(tipEl, h('span', { class: 'st-mono' }, (A.rehearsal ? 'Simulated' : 'Synthetic') + ' respondent ' + shortId(row.id)), said ? '“' + excerpt(said, 260) + '”' : 'No written answer.');
+  /* Dots for a crowd. look(i) gives each person's colour; opt.share is how much of the field the crowd may use. */
+  function crowdDots(cr, look, opt) {
+    opt = opt || {};
+    const n = Math.max(1, cr.items.length);
+    const per = clamp(Math.floor(Field.N * (opt.share || .72) / n), 18, opt.max || 160);
+    return cr.items.flatMap((p, i) => {
+      const r = box(p.d), R = Math.min(r.width, r.height) / 2, sp = R / Math.sqrt(per) * 1.7, l = look(i);
+      const from = opt.from ? opt.from(i) : null;
+      return disc(p.d, per, sp).map((pt, j) => ({ x: pt.x, y: pt.y, c: l.c, a: l.a, s: Math.max(1.6, sp * .52), k: opt.k,
+        d: (opt.delay || 0) + i * (opt.gap == null ? 60 : opt.gap) + (from ? (j % 9) * 8 : 0),
+        from: from ? { x: from.x + (rand() - .5) * 80, y: from.y + rand() * 60 } : null }));
+    });
+  }
+  function tip(e, row, olab, real) {
+    const said = (row.answers || {})[olab];
+    fill(tipEl, h('span', { class: 'st-tip-who' + (real ? ' real' : '') }, real ? (A.rehearsal ? 'Simulated room answer' : 'A real person in this room') : 'A simulated student'),
+      said ? '“' + excerpt(said, 240) + '”' : 'No written answer.');
     tipEl.hidden = false;
     const r = e.currentTarget.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
     tipEl.style.left = clamp(r.left + r.width / 2 - tw / 2, 12, innerWidth - tw - 12) + 'px';
@@ -533,151 +371,7 @@
   }
   function untip() { tipEl.hidden = true; }
 
-  S.guess = {
-    name: 'Guesses', beats: 2,
-    build() {
-      const G = this.G = gapQ();
-      this.chart = chart(G.list);
-      const top = G.expected.indexOf(Math.max.apply(null, G.expected));
-      this.seal = h('div', { class: 'st-seal rv' }, h('p', { class: 'st-small' }, 'Sealed with SHA-256 at ' + time(A.expect.written_at) + ', before anyone answered'), this.hash = h('code', null, ''));
-      this.parts = [h('p', { class: 'st-small rv' }, 'Before asking anyone, it writes down a guess'), h('h2', { class: 'st-h2 rv' }, G.q.text),
-        h('p', { class: 'st-p rv' }, 'Its guess: ' + G.expected[top] + '% would say “' + (G.list[top] || [])[1] + '”.')];
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-q' }, h('div', { class: 'st-q-text' }, this.parts, this.seal), h('div', { class: 'st-q-viz' }, this.chart.el)));
-    },
-    beat(b, live) {
-      if (b === 0) {
-        reveal(this.parts, 200, live ? 100 : 0);
-        this.chart.cols.forEach((c, i) => { c.num.textContent = this.G.expected[i] + '%'; c.num.className = ''; });
-      } else {
-        this.seal.classList.add('on');
-        if (live) { scramble(this.hash, A.expect_sha256 || '', 1300); const c = center(this.chart.el); later(900, () => Field.pulse(c.x, c.y, 7)); } else this.hash.textContent = A.expect_sha256 || '';
-      }
-    },
-    form(b) {
-      const slots = this.chart.cols.map(c => c.slot), r0 = box(slots[0]);
-      const st = stack(slots, [0], 10), out = [];
-      this.G.expected.forEach((pct, bi) => {
-        const r = box(slots[bi]), rows = Math.round(pct / 100 * r0.height / st.step), x0 = r.left + (r.width - st.cols * st.step) / 2 + st.step / 2;
-        for (let row = 0; row < rows; row++) for (let col = 0; col < st.cols; col++)
-          out.push({ x: x0 + col * st.step, y: r.bottom - st.step / 2 - row * st.step, c: b ? 'ink' : 'muted', a: b ? .75 : .9, s: st.step * .58, d: bi * 140 + row * 18 });
-      });
-      return out;
-    },
-    log: () => events(['expect'])
-  };
-
-  function waveScene(name, waveFn, qFn, lead, note) {
-    return {
-      name, beats: 3,
-      build() {
-        const w = waveFn(), q = qFn(w);
-        this.w = w; this.q = q; this.list = q.list; this.rows = w.rows || [];
-        this.picks = picksFor(this.rows, q.label, q.list);
-        this.ppl = people(this.rows, w.questionnaire);
-        this.chart = chart(q.list);
-        this.counts = q.list.map((_, i) => this.picks.filter(p => p === i).length);
-        this.win = this.counts.indexOf(Math.max.apply(null, this.counts));
-        this.verdict = h('div', { class: 'st-verdict rv' });
-        this.parts = [h('p', { class: 'st-small rv' }, lead), h('h2', { class: 'st-h2 rv' }, q.text), h('p', { class: 'st-p rv' }, note)];
-        return h('section', { class: 'st-scene' }, h('div', { class: 'st-q' },
-          h('div', { class: 'st-q-text' }, this.parts, this.verdict),
-          h('div', { class: 'st-q-viz' }, this.ppl.el, this.chart.el)));
-      },
-      beat(b, live) {
-        if (b === 0) {
-          reveal(this.parts, 200, live ? 100 : 0);
-          later(live ? 500 : 0, () => this.ppl.el.classList.add('on'));
-          if (this.q.expected) this.chart.cols.forEach((c, i) => { c.ghost.style.height = this.q.expected[i] + '%'; later(live ? 300 + i * 120 : 0, () => c.ghost.classList.add('on')); const em = h('em', null, this.q.expected[i] + '% expected'); c.ghost.replaceChildren(em); });
-        } else if (b === 1) {
-          const shown = this.chart.cols.map(() => 0);
-          this.chart.cols.forEach(c => { c.num.textContent = '0'; c.sub.textContent = 'of ' + this.rows.length; });
-          this.picks.forEach((bi, i) => later(live ? 650 + i * 330 : 0, () => {
-            if (bi < 0) return;
-            shown[bi]++; this.chart.cols[bi].num.textContent = String(shown[bi]);
-          }));
-        } else {
-          this.chart.cols.forEach((c, i) => c.col.classList.toggle('win', i === this.win));
-          this.parts[2].classList.add('st-gone');
-          fill(this.verdict, this.say());
-          this.verdict.classList.add('on');
-          runCounts(this.verdict, live);
-          if (live) { const c = center(this.chart.el); Field.pulse(c.x, c.y, 6); }
-        }
-      },
-      form(b) {
-        const st = stack(this.chart.cols.map(c => c.slot), this.picks, this.rows.length);
-        if (b === 0) {
-          return this.ppl.items.flatMap((p, i) => disc(p.d, st.per, st.step).map(pt => ({ x: pt.x, y: pt.y, c: 'text', a: .95, s: st.step * .55, d: i * 60 })));
-        }
-        return st.groups.flatMap((g, i) => {
-          const hot = b === 2 && this.picks[i] === this.win;
-          const pts = g.length ? g : disc(this.ppl.items[i].d, st.per, st.step);
-          return pts.map((pt, j) => ({ x: pt.x, y: pt.y, c: b === 2 ? (hot ? 'ink' : 'muted') : 'text', a: b === 2 && !hot ? .7 : .95, s: st.step * .58, d: b === 1 ? 650 + i * 330 + (j % st.cols) * 4 : 0 }));
-        });
-      }
-    };
-  }
-
-  S.ask = waveScene('Asks', W1, () => {
-    const G = gapQ();
-    return { label: G.label, text: G.q.text, list: G.list, expected: G.expected };
-  }, 'Round one: ten synthetic respondents, asked through Flashpoint', 'Fictional student personas: a cheap pre-test before asking real people. Hover one to read what it said.');
-  S.ask.say = function () {
-    const g = (A.gaps || [])[0] || {}, et = g.expected_top || {}, ht = g.heard_top || {};
-    const etIdx = this.list.findIndex(o => o[0] === et.code), heardEt = etIdx >= 0 ? this.counts[etIdx] : 0;
-    return [counted('st-display', Math.round(g.gap || 0), n => 'Off by ' + n + ' points.'),
-      h('p', { class: 'st-p' }, 'It guessed ' + (et.pct || 0) + '% would say “' + (et.option || '') + '”. ' + heardEt + ' of ' + this.rows.length + ' did. Most common: “' + (ht.option || '') + '”.')];
-  };
-  S.ask.log = b => b === 0 ? events(['wave_1']).slice(0, 4) : b === 1 ? events(['wave_1']).slice(4) : events(['surprise'], 2);
-
-  S.digs = waveScene('Digs in', W2, w => {
-    const q = (w.questionnaire.questions || []).find(x => x.type !== 'open') || {};
-    return { label: q.label, text: q.text, list: opts(q) };
-  }, 'Round two: it called the same ten back', 'The answer options were written from their own words in round one.');
-  S.digs.say = function () {
-    const n = this.counts[this.win] || 0;
-    const of = this.rows.length;
-    return [counted('st-display', n, k => k + ' of ' + of + '.'),
-      h('p', { class: 'st-p' }, 'picked “' + ((this.list[this.win] || [])[1] || '') + '”')];
-  };
-  S.digs.log = b => b === 0 ? events(['wave_2']).slice(0, 4) : events(['wave_2']).slice(4);
-
-  function quoteFig(q, real) {
-    const check = h('p', { class: 'st-check' }, 'checked against answer ' + shortId(q.response_id), h('i'), h('b', null, 'exact match'));
-    return { check, el: h('figure', { class: 'st-quote rv' + (real ? ' real' : '') }, h('blockquote', null, '“' + excerpt(q.text, 230) + '”'),
-      h('figcaption', { class: 'st-small' }, real ? (A.rehearsal ? 'Simulated room answer (rehearsal)' : 'Real answer, from this room') : (A.rehearsal ? 'Simulated respondent' : 'Synthetic respondent, Flashpoint pre-test')), check) };
-  }
-
-  S.draft = {
-    name: 'Drafts', beats: 2,
-    build() {
-      const d = A.draft || {};
-      this.head = h('h2', { class: 'st-h2' }, '');
-      this.quotes = (d.quotes || []).slice(0, 2).map(q => quoteFig(q, false));
-      this.parts = [h('p', { class: 'st-p rv' }, d.dek || ''),
-        h('p', { class: 'st-small rv' }, 'Written from the synthetic pre-test, and the story says so.' + (d.quotes_dropped ? ' ' + d.quotes_dropped + ' quote' + (d.quotes_dropped > 1 ? 's' : '') + ' dropped: no exact match.' : ''))];
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-draft' },
-        h('div', { class: 'st-draft-head' }, h('p', { class: 'st-small' }, 'The draft'), this.head, this.parts),
-        h('div', { class: 'st-quotes' }, this.quotes.map(q => q.el))));
-    },
-    beat(b, live) {
-      const d = A.draft || {};
-      if (b === 0) {
-        if (live) typewrite(this.head, d.headline || '', 38); else this.head.textContent = d.headline || '';
-        reveal(this.parts, 260, live ? Math.min(3200, (d.headline || '').length * 26) : 0);
-      } else {
-        if (!this.head.textContent) this.head.textContent = d.headline || '';
-        this.quotes.forEach((q, i) => later(live ? i * 700 : 0, () => { q.el.classList.add('on'); later(live ? 500 : 0, () => q.check.classList.add('on')); }));
-      }
-    },
-    form() { return []; },
-    log: () => events(['draft'], 2)
-  };
-
-  function roomQ() {
-    const room = A.room || {}, q = room.questionnaire && room.questionnaire.questions[0];
-    return q || null;
-  }
+  /* ---------------- the room ---------------- */
   function roomUrl() {
     const u = (A.room || {}).public_url;
     return u && /^https:\/\/flashpointopinions\.com\//.test(u) ? u : null;
@@ -717,123 +411,304 @@
   }
   const fileLabel = () => busy ? 'Reading the room…' : A.filed ? 'Read the room again and refile' : 'File the story';
   function fileButton() {
-    return h('button', { class: 'st-btn', type: 'button', 'data-file': '', disabled: busy || !roomUrl(), onclick: fileStory }, fileLabel());
+    return h('button', { class: 'st-btn st-btn-xl', type: 'button', 'data-file': '', disabled: busy || !roomUrl(), onclick: fileStory },
+      h('i', { class: 'st-dot', 'aria-hidden': 'true' }), h('span', null, fileLabel()));
   }
   function costLine() {
-    return A.rehearsal ? 'Rehearsal: room answers are simulated, nothing is paid.'
-      : 'One paid Flashpoint read, about $0.50. Spent on real people so far: ' + money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room) + '.';
+    return A.rehearsal ? 'Rehearsal: the room’s answers are simulated and nothing is paid.'
+      : 'One paid Flashpoint read, about $0.50. It needs at least 3 answers from the room.';
+  }
+  function quoteFig(q, real) {
+    const check = h('p', { class: 'st-check' }, h('i'), h('b', null, 'Matches the stored answer word for word'));
+    return { check, el: h('figure', { class: 'st-quote rv' + (real ? ' real' : '') }, h('blockquote', null, '“' + excerpt(q.text, 200) + '”'),
+      h('figcaption', { class: 'st-small' }, real ? (A.rehearsal ? 'Simulated room answer (rehearsal)' : 'A real person in this room') : 'A simulated student, from the test run'), check) };
   }
 
-  /* Last call: the QR one more time, and the button that files in the background while the demo goes on. */
-  S.room = {
-    name: 'Last call', beats: 1,
+  /* ---------------- scenes: one idea each ---------------- */
+  const S = {};
+  const scene = (cls, ...kids) => h('section', { class: 'st-scene' + (cls ? ' ' + cls : '') }, ...kids);
+  const split = (left, right) => h('div', { class: 'st-split' }, left, right);
+
+  S.title = {
+    name: 'Start', beats: 1,
     build() {
-      const q = roomQ();
-      this.url = qrUrl();
-      this.qr = h('div', { class: 'st-qr st-qr-sm slot' });
-      this.err = h('p', { class: 'st-p st-error', hidden: true });
-      this.timer = h('p', { class: 'st-timer rv', 'aria-live': 'off' }, '0:30');
-      this.parts = (this.url ? [h('h2', { class: 'st-display rv' }, 'Last call.'), this.timer,
-        h('p', { class: 'st-h3 rv' }, 'Answer now and you’re in the story. Filing reads every answer this room has sent.'),
-        q ? h('div', { class: 'rv' }, h('p', { class: 'st-small' }, 'The question it most wants answered'), h('p', { class: 'st-p' }, q.text)) : null,
-        h('div', { class: 'st-actions rv' }, fileButton()), this.err, h('p', { class: 'st-small rv' }, costLine())]
-        : [h('h2', { class: 'st-display rv' }, 'The room.'), h('p', { class: 'st-h3 rv' }, 'The room survey isn’t published yet.'),
-          h('a', { class: 'st-btn rv', href: '/legwork/' + ID }, 'Open the assignment to publish it')]).filter(Boolean);
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-room' }, h('div', { class: 'st-room-text' }, this.parts), this.url ? this.qr : null));
+      this.word = h('div', { class: 'st-word slot' });
+      this.parts = [h('p', { class: 'st-lead rv' }, 'An AI reporter that goes and asks.'),
+        h('p', { class: 'st-small rv' }, 'On assignment in Amherst, Massachusetts. Press Next to watch it work.')];
+      return scene('st-center', h('h1', { class: 'sr' }, 'Legwork'), this.word, this.parts);
     },
-    beat(b, live) {
-      reveal(this.parts, 200, live ? 100 : 0); paintQR(this, live);
-      if (live && this.url) countdown(this.timer, 30, () => { const c = center(this.qr); Field.ring(c.x, c.y, 10); });
-    },
-    form() { return qrDots(this.qr, this.url); },
-    log: () => events(['room'], 3)
+    beat() { reveal(this.parts, 260, 700); },
+    form() {
+      const t = textDots(this.word, 'Legwork');
+      return t.pts.map(p => ({ x: p.x, y: p.y, c: 'ink', s: t.step * .58, d: (p.x - t.r.left) / t.r.width * 700 + rand() * 260 }));
+    }
   };
 
-  /* The room's answers against the synthetic pre-test, for the room's first question. */
-  function compareR1() {
-    const room = A.room || {}, cmp = (room.comparison || []).find(c => c.label === 'R1');
-    if (!cmp) return null;
-    const list = opts({ options: cmp.options }).filter(([, t]) => !NOT_STUDENT.test(t));
-    const q = roomQ(), qlist = opts(q);
-    const realPicks = (room.rows || []).map(r => { const c = codeOf((r.answers || {}).R1, qlist); const i = list.findIndex(o => o[0] === c); return i; });
-    const syn = cmp.synthetic || {}, synCounts = list.map(([k]) => Number((syn.counts || {})[k] || 0));
-    const synPicks = []; synCounts.forEach((n, i) => { for (let j = 0; j < n; j++) synPicks.push(i); });
-    return { cmp, list, realPicks: realPicks.filter(i => i >= 0), nNot: realPicks.filter(i => i < 0).length, synPicks, real: cmp.real || {} };
-  }
+  /* Right after the title the wordmark's dots become the room's QR code, so the room answers during the demo. */
+  S.scan = {
+    name: 'Scan', beats: 1,
+    build() {
+      this.url = qrUrl();
+      this.qr = h('div', { class: 'st-qr slot' });
+      this.parts = [h('h2', { class: 'st-display rv' }, 'Scan now.'),
+        h('p', { class: 'st-lead rv' }, 'Three questions. Under a minute. No names.'),
+        h('p', { class: 'st-p rv' }, 'Your answers go into the story before this demo ends.'),
+        h('p', { class: 'st-url rv' }, (this.url || '').replace('https://', ''))];
+      return scene('', split(h('div', { class: 'st-copy' }, this.parts), this.qr));
+    },
+    beat(b, live) { reveal(this.parts, 220, live ? 500 : 0); paintQR(this, live); },
+    form() { return qrDots(this.qr, this.url); }
+  };
+
+  S.reads = {
+    name: 'Reads', beats: 2,
+    build() {
+      const pick = A.pick || {}, cands = pick.candidates || [];
+      this.chosen = cands[pick.chosen || 0] || {};
+      const mine = new Set(this.chosen.source_ids || []);
+      this.items = (A.sources || []).map(s => h('li', { class: mine.has(s.id) ? 'mine' : null }, h('span', null, s.title || s.url)));
+      this.feed = h('ol', { class: 'st-feed' }, this.items);
+      this.copy = h('div', { class: 'st-copy' });
+      return scene('', split(this.copy, this.feed));
+    },
+    beat(b, live) {
+      if (b === 0) {
+        const n = this.items.length, count = h('p', { class: 'st-display st-tab' }, live ? '0' : String(n));
+        fill(this.copy, count, h('p', { class: 'st-lead rv' }, 'local news stories read, from ' + outletCount() + ' outlets.'));
+        reveal($$('.rv', this.copy), 0, live ? 300 : 0);
+        this.items.forEach((li, i) => later(live ? 300 + i * 105 : 0, () => {
+          li.classList.add('on'); count.textContent = String(i + 1);
+          if (live) { const c = center(li); Field.pulse(c.x, c.y, 2); }
+        }));
+      } else {
+        this.items.forEach(li => li.classList.add('on'));
+        this.feed.classList.add('judged');
+        const head = h('h2', { class: 'st-h2' }, '');
+        fill(this.copy, h('p', { class: 'st-display' }, 'It picks one.'), head, h('p', { class: 'st-p rv' }, this.chosen.missing_voice || ''));
+        if (live) scramble(head, this.chosen.headline || '', 1100); else head.textContent = this.chosen.headline || '';
+        reveal($$('.rv', this.copy), 0, live ? 900 : 0);
+      }
+    },
+    form(b) {
+      if (b === 0) return [];
+      const out = [];
+      this.items.forEach(li => {
+        if (!li.classList.contains('mine')) return;
+        const r = box(li), t = box(li.firstChild), right = Math.min(r.right, t.right);
+        for (let x = r.left; x < right; x += 5) for (let k = 0; k < 2; k++) out.push({ x, y: r.bottom - 2 - k * 4, c: 'ink', a: k ? .5 : 1, s: 1.9, d: 200 + (x - r.left) * .8 });
+      });
+      return out;
+    }
+  };
+
+  S.guess = {
+    name: 'Guesses', beats: 1,
+    build() {
+      const G = gapQ(), et = (G.g || {}).expected_top || {};
+      const top = G.expected.indexOf(Math.max.apply(null, G.expected));
+      const pct = et.pct != null ? Math.round(et.pct) : G.expected[top];
+      this.text = pct + '%';
+      this.num = h('div', { class: 'st-bignum slot', 'aria-hidden': 'true' });
+      this.parts = [h('h2', { class: 'st-display rv' }, 'First, it guesses.'),
+        h('p', { class: 'st-p rv' }, 'The question: ' + G.q.text),
+        h('p', { class: 'st-lead st-ink rv' }, 'Its bet: ' + pct + '% will say “' + (et.option || (G.list[top] || [])[1] || '') + '.”'),
+        h('p', { class: 'st-small rv' }, 'Locked at ' + clockTime(A.expect.written_at) + ', before anyone answered.')];
+      return scene('', split(h('div', { class: 'st-copy' }, this.parts), this.num));
+    },
+    beat(b, live) { reveal(this.parts, 240, live ? 100 : 0); },
+    form() {
+      const t = textDots(this.num, this.text, { fill: .8, share: .8 });
+      return t.pts.map(p => ({ x: p.x, y: p.y, c: 'ink', s: t.step * .6, d: 250 + (p.x - t.r.left) / t.r.width * 700 + rand() * 200 }));
+    }
+  };
+
+  /* Ten simulated students: a cheap test of the questions before real people are asked. */
+  S.ask = {
+    name: 'Asks', beats: 2,
+    build() {
+      const w = W1(), G = gapQ(), et = this.et = (G.g || {}).expected_top || {};
+      const etIdx = G.list.findIndex(o => o[0] === et.code);
+      this.rows = w.rows || [];
+      this.hit = picksFor(this.rows, G.label, G.list).map(p => etIdx >= 0 && p === etIdx);
+      this.cr = crowd(this.rows, w.questionnaire);
+      this.copy = h('div', { class: 'st-copy' });
+      this.note = h('p', { class: 'st-note' }, '');
+      return scene('', split(this.copy, h('div', { class: 'st-crowd-wrap' }, this.cr.el, this.note)));
+    },
+    beat(b, live) {
+      const n = this.rows.length, k = this.hit.filter(Boolean).length;
+      if (b === 0) {
+        fill(this.copy, h('h2', { class: 'st-display rv' }, 'Then it asks.'),
+          h('p', { class: 'st-lead rv' }, n + ' simulated students answer through Flashpoint: a cheap test run before it asks real people.'),
+          h('p', { class: 'st-small rv' }, 'Each cluster of dots is one student. Hover one to read what they said.'));
+        this.note.textContent = '';
+      } else {
+        fill(this.copy, h('p', { class: 'st-lead rv' }, 'Who says “' + (this.et.option || '') + '”?'),
+          h('div', { class: 'st-vs rv' },
+            h('div', null, h('span', null, 'It guessed'), h('b', { class: 'st-display st-was st-tab' }, Math.round(this.et.pct || 0) + '%')),
+            h('div', null, h('span', null, 'They said'), counted('st-display', n ? Math.round(k / n * 100) : 0, v => v + '%', 'b'))),
+          h('p', { class: 'st-lead st-ink rv' }, finding() || 'Its guess was wrong.'));
+        this.note.textContent = 'Lit up: the ' + k + ' of ' + n + ' who said it.';
+        later(live ? 500 : 0, () => runCounts(this.copy, live, 1200));
+      }
+      reveal($$('.rv', this.copy), 200, live ? 100 : 0);
+    },
+    form(b) {
+      return crowdDots(this.cr, i => b === 0 ? { c: 'text', a: .9 } : this.hit[i] ? { c: 'ink', a: 1 } : { c: 'muted', a: .38 }, { gap: b === 0 ? 70 : 0 });
+    }
+  };
+
+  S.digs = {
+    name: 'Digs in', beats: 2,
+    build() {
+      const w = W2(), q = (w.questionnaire.questions || []).find(x => x.type !== 'open') || {}, list = opts(q);
+      this.rows = w.rows || [];
+      const picks = picksFor(this.rows, q.label, list), counts = list.map((_, i) => picks.filter(p => p === i).length);
+      const win = counts.indexOf(Math.max.apply(null, counts));
+      this.k = counts[win] || 0; this.why = (list[win] || [])[1] || '';
+      this.hit = picks.map(p => p === win);
+      this.cr = crowd(this.rows, w.questionnaire);
+      this.copy = h('div', { class: 'st-copy' });
+      return scene('', split(this.copy, h('div', { class: 'st-crowd-wrap' }, this.cr.el)));
+    },
+    beat(b, live) {
+      const n = this.rows.length;
+      if (b === 0) {
+        fill(this.copy, h('h2', { class: 'st-display rv' }, 'So it asks why.'),
+          h('p', { class: 'st-lead rv' }, 'It calls the same ' + n + ' back. The choices come from their own words the first time.'));
+      } else {
+        fill(this.copy, counted('st-display rv', this.k, v => v + ' of ' + n, 'h2'),
+          h('p', { class: 'st-lead st-ink rv' }, '“' + this.why + '”'),
+          h('p', { class: 'st-small rv' }, 'The most common reason. That’s what it asks real people about.'));
+        later(live ? 200 : 0, () => runCounts(this.copy, live, 900));
+      }
+      reveal($$('.rv', this.copy), 200, live ? 100 : 0);
+    },
+    form(b) {
+      return crowdDots(this.cr, i => b === 0 ? { c: 'text', a: .9 } : this.hit[i] ? { c: 'ink', a: 1 } : { c: 'muted', a: .38 }, { gap: b === 0 ? 50 : 0 });
+    }
+  };
+
+  /* The room's turn: the QR again, thirty seconds, and the big File button. Filing runs in the background. */
+  S.room = {
+    name: 'Your turn', beats: 1,
+    build() {
+      this.url = qrUrl();
+      this.err = h('p', { class: 'st-lead st-error', hidden: true });
+      if (!this.url) {
+        this.parts = [h('h2', { class: 'st-display rv' }, 'Your turn.'), h('p', { class: 'st-lead rv' }, 'The room survey isn’t published yet.'),
+          h('a', { class: 'st-btn rv', href: '/legwork/' + ID + '/story' }, 'Open the assignment to publish it')];
+        return scene('', h('div', { class: 'st-copy' }, this.parts));
+      }
+      this.qr = h('div', { class: 'st-qr slot' });
+      this.timer = h('p', { class: 'st-timer rv', 'aria-live': 'off' }, '0:30');
+      this.parts = [h('h2', { class: 'st-display rv' }, 'Your turn.'), this.timer,
+        h('p', { class: 'st-lead rv' }, 'Scan and answer. Then Legwork files the story from what this room says.'),
+        h('div', { class: 'st-actions rv' }, fileButton()), this.err, h('p', { class: 'st-small rv' }, costLine())];
+      return scene('', split(h('div', { class: 'st-copy' }, this.parts), this.qr));
+    },
+    beat(b, live) {
+      reveal(this.parts, 180, live ? 100 : 0);
+      if (!this.url) return;
+      paintQR(this, live);
+      showErr(this);
+      countdown(this.timer, 30, () => { const c = center(this.qr); Field.ring(c.x, c.y, 10); });
+    },
+    form() { return this.url ? qrDots(this.qr, this.url) : []; }
+  };
+
+  S.draft = {
+    name: 'Writes', beats: 2,
+    build() {
+      const d = A.draft || {}, q = (d.quotes || [])[0];
+      this.head = h('h2', { class: 'st-h2' }, '');
+      this.q = q ? quoteFig(q, false) : null;
+      this.parts = [h('p', { class: 'st-p rv' }, d.dek || ''),
+        h('p', { class: 'st-small rv' }, 'Written from the simulated test run, and the story says so. Real answers replace it next.')];
+      return scene('', split(h('div', { class: 'st-copy' }, h('p', { class: 'st-small' }, 'Then it writes the story'), this.head, this.parts),
+        h('div', { class: 'st-right' }, this.q ? this.q.el : null)));
+    },
+    beat(b, live) {
+      const d = A.draft || {};
+      if (b === 0) {
+        if (live) typewrite(this.head, d.headline || '', 40); else this.head.textContent = d.headline || '';
+        reveal(this.parts, 260, live ? Math.min(2600, (d.headline || '').length * 25) : 0);
+      } else {
+        if (!this.head.textContent) this.head.textContent = d.headline || '';
+        this.parts.forEach(p => p.classList.add('on'));
+        if (this.q) { this.q.el.classList.add('on'); later(live ? 500 : 0, () => this.q.check.classList.add('on')); }
+      }
+    },
+    form() { return []; }
+  };
 
   S.file = {
     name: 'Files', beats: 3,
     build() {
-      this.left = h('div', { class: 'st-file-text' });
-      this.right = h('div', { class: 'st-q-viz' });
-      this.C = compareR1();
-      if (this.C) {
-        this.chart = chart(this.C.list, { pair: true });
-        this.right.append(h('div', { class: 'st-legend' }, h('span', null, this.C.synPicks.length + ' synthetic'), h('span', { class: 'people' }, this.C.realPicks.length + (A.rehearsal ? ' simulated room answers' : ' real people'))), this.chart.el);
-      }
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-file' }, this.left, this.right));
+      this.copy = h('div', { class: 'st-copy' });
+      this.right = h('div', { class: 'st-right' });
+      this.err = null; this.syn = this.real = null;
+      return scene('', split(this.copy, this.right));
     },
     beat(b, live) {
       const f = A.filed;
+      this.syn = this.real = null;
       if (b === 0) {
-        this.right.classList.add('rv');
-        fill(this.left, [
-          h('h2', { class: 'st-display rv' }, busy ? 'Reading the room.' : f ? 'Filed.' : 'File it.'),
-          h('p', { class: 'st-h3 rv' }, busy ? 'Legwork is reading every answer from this room, checking them against the pre-test and rewriting the story. About a minute.'
-            : f ? 'Filed at ' + time(f.written_at) + ' from ' + f.n_real + ' answers in the room.' : 'Legwork reads every answer from the room, checks them against the pre-test and rewrites the story.'),
-          this.err = h('p', { class: 'st-p st-error', hidden: true }),
-          h('div', { class: 'st-actions rv' }, fileButton(), f && !busy ? h('button', { class: 'st-btn st-btn-quiet', type: 'button', onclick: () => go(cur.si, 1) }, 'Show the story') : null),
-          h('p', { class: 'st-small rv' }, costLine())]);
-        reveal($$('.rv', this.left), 160, live ? 100 : 0);
-        if (!roomUrl()) this.showErr('Publish the room survey first, on the assignment page.');
-      } else if (b === 1) {
-        if (!f || !this.C) { fill(this.left, h('h2', { class: 'st-h2' }, 'Not filed yet.'), h('p', { class: 'st-p' }, 'Go back one step and file the story.')); return; }
-        this.right.classList.add('on');
-        const n = this.C.realPicks.length;
-        fill(this.left,
-          h('p', { class: 'st-small rv' }, 'What changed when real people answered'),
-          counted('st-display rv', Number(f.n_real) || 0, k => k + (A.rehearsal ? ' answers.' : ' real answers.'), 'h2'),
-          h('p', { class: 'st-p rv' }, sentences(f.what_changed, 2)),
-          this.C.nNot ? h('p', { class: 'st-small rv' }, this.C.nNot + ' who said they aren’t students here are counted apart.') : null,
-          h('p', { class: 'st-small rv' }, (this.C.cmp.text || '')));
-        reveal($$('.rv', this.left), 200, live ? 400 : 0);
-        later(live ? 400 : 0, () => runCounts(this.left, live, 1500));
-        const shown = this.chart.cols.map(() => 0);
-        this.chart.cols.forEach(c => { c.num.className = 'people'; c.num.textContent = '0'; c.sub.textContent = 'of ' + n; });
-        this.C.realPicks.forEach((bi, i) => later(live ? 900 + i * 140 : 0, () => { shown[bi]++; this.chart.cols[bi].num.textContent = String(shown[bi]); }));
-        if (live) later(900 + n * 140 + 400, () => Field.tint(Math.min(.55, n / (n + 10))));
-        else Field.tint(Math.min(.55, n / (n + 10)));
+        this.err = h('p', { class: 'st-lead st-error', hidden: true });
+        fill(this.right);
+        fill(this.copy,
+          h('h2', { class: 'st-display rv' }, busy ? 'Reading the room.' : f ? 'Filed.' : 'Ready to file.'),
+          h('p', { class: 'st-lead rv' }, busy ? 'Legwork is reading every answer from this room and rewriting the story. About a minute.'
+            : f ? 'From ' + f.n_real + ' ' + realWord() + ', at ' + clockTime(f.written_at) + '.'
+            : 'Press File the story. Legwork reads every answer from this room and rewrites the story from them.'),
+          this.err,
+          busy ? null : h('div', { class: 'st-actions rv' }, fileButton(), f ? h('button', { class: 'st-btn st-btn-quiet st-btn-xl', type: 'button', onclick: () => go(cur.si, 1) }, 'Show the story') : null),
+          busy ? null : h('p', { class: 'st-small rv' }, costLine()));
+        reveal($$('.rv', this.copy), 160, live ? 100 : 0);
+        showErr(this);
+        return;
+      }
+      if (!f) {
+        fill(this.right);
+        fill(this.copy, h('h2', { class: 'st-display' }, 'Not filed yet.'), h('p', { class: 'st-lead' }, 'Press File the story first. It’s in the top right corner.'));
+        return;
+      }
+      if (b === 1) {
+        const room = A.room || {}, n = (room.rows || []).length;
+        this.syn = crowd(W1().rows || [], W1().questionnaire, { cls: 'small' });
+        this.real = crowd((room.rows || []).slice(0, 60), room.questionnaire, { real: true, cls: 'small' });
+        fill(this.right, h('p', { class: 'st-small' }, 'The simulated test run'), this.syn.el,
+          h('p', { class: 'st-small st-people-word' }, A.rehearsal ? 'Simulated room answers' : 'Real people in this room'), this.real.el);
+        fill(this.copy,
+          counted('st-display st-people-word rv', Number(f.n_real) || 0, k => k + (A.rehearsal ? ' answers.' : ' real answers.'), 'h2'),
+          h('p', { class: 'st-lead rv' }, sentences(f.what_changed, 1)),
+          h('p', { class: 'st-small rv' }, 'Gray is the simulated test run. Blue is this room. Hover a blue one to read what they wrote.'));
+        reveal($$('.rv', this.copy), 200, live ? 300 : 0);
+        later(live ? 300 : 0, () => runCounts(this.copy, live, 1500));
+        later(live ? 1800 : 0, () => Field.tint(Math.min(.5, n / (n + 10))));
       } else {
-        if (!f) return;
         const q = (f.quotes || []).find(x => x.source === 'real' || x.wave === 3) || (f.quotes || [])[0];
-        const fig = q ? quoteFig(q, true) : null;
-        this.head = h('h2', { class: 'st-h2' }, '');
-        fill(this.left, h('p', { class: 'st-small' }, 'Filed'), this.head, h('p', { class: 'st-p rv' }, f.dek || ''), fig ? fig.el : null);
-        if (live) scramble(this.head, f.headline || '', 1100); else this.head.textContent = f.headline || '';
-        reveal($$('.rv', this.left), 400, live ? 900 : 0);
+        const fig = q ? quoteFig(q, q.source === 'real' || q.wave === 3) : null;
+        const head = h('h2', { class: 'st-h2' }, '');
+        fill(this.copy, h('p', { class: 'st-small' }, 'The filed story'), head, h('p', { class: 'st-p rv' }, f.dek || ''));
+        fill(this.right, fig ? fig.el : null);
+        if (live) scramble(head, f.headline || '', 1100); else head.textContent = f.headline || '';
+        reveal($$('.rv', this.copy).concat(fig ? [fig.el] : []), 500, live ? 900 : 0);
         if (fig) later(live ? 1900 : 0, () => fig.check.classList.add('on'));
       }
     },
     form(b) {
-      if (b === 0 || !A.filed || !this.C) return [];
-      const synSlots = this.chart.cols.map(c => c.pair[0]), realSlots = this.chart.cols.map(c => c.pair[1]);
-      const syn = stack(synSlots, this.C.synPicks, this.C.synPicks.length);
-      const real = stack(realSlots, this.C.realPicks, Math.max(1, this.C.realPicks.length));
-      const out = syn.groups.flatMap(g => g.map(pt => ({ x: pt.x, y: pt.y, c: 'muted', a: .8, s: syn.step * .55, d: 0 })));
-      real.groups.forEach((g, i) => {
-        const from = { x: rand() * Field.W, y: Field.H + 30 };
-        g.forEach((pt, j) => out.push({ x: pt.x, y: pt.y, c: 'people', a: 1, s: real.step * .6, d: (b === 1 ? 900 + i * 140 : 0) + (j % 7) * 6, from: b === 1 ? { x: from.x + (rand() - .5) * 60, y: from.y + rand() * 40 } : null, k: .05 }));
-      });
-      return out;
+      if (b !== 1 || !this.syn) return [];
+      const ns = this.syn.items.length, nr = this.real.items.length, share = .8 / Math.max(1, ns + nr);
+      return crowdDots(this.syn, () => ({ c: 'muted', a: .75 }), { share: share * ns, gap: 0 })
+        .concat(crowdDots(this.real, () => ({ c: 'people', a: 1 }), { share: share * nr, delay: 700, gap: 110, k: .05, from: () => ({ x: rand() * Field.W, y: Field.H + 30 }) }));
     },
     /* While filing runs, the dots circle where the answers will land. */
     after(b) {
       if (b !== 0 || !busy) return;
-      const chartEl = this.right.querySelector('.st-chart'), c = chartEl ? center(chartEl) : { x: Field.W * .72, y: Field.H * .48 };
-      Field.spin(c.x, c.y, Math.min(innerWidth, innerHeight) * .16, 900);
-    },
-    showErr(msg) { if (this.err) { this.err.textContent = msg; this.err.hidden = false; } },
-    log: b => b === 0 ? events(['room', 'filed'], 3) : events(['filed'], 2)
+      const c = center(this.right);
+      Field.spin(c.x, c.y, Math.min(innerWidth, innerHeight) * .17, 900);
+    }
   };
 
   S.next = {
@@ -841,31 +716,48 @@
     build() {
       const f = A.filed || A.draft || {};
       this.word = h('div', { class: 'st-word slot' });
-      this.parts = [h('p', { class: 'st-small rv' }, 'It already knows what it wants to ask next'), h('p', { class: 'st-h3 rv' }, '“' + (f.next_question || '') + '”')];
-      return h('section', { class: 'st-scene st-title' }, this.word, this.parts);
+      this.parts = [h('p', { class: 'st-small rv' }, 'And it already knows what it wants to ask next'), h('p', { class: 'st-lead st-ink rv' }, '“' + (f.next_question || '') + '”')];
+      return scene('st-center', this.word, this.parts);
     },
     beat(b, live) { reveal(this.parts, 300, live ? 900 : 0); },
     form() {
       const t = textDots(this.word, 'Legwork'), n = ((A.room || {}).rows || []).length, share = A.filed ? Math.min(.5, n / (n + 10)) : 0;
       return t.pts.map((p, i) => ({ x: p.x, y: p.y, c: scatter(i) < share ? 'people' : 'ink', s: t.step * .58, d: rand() * 700 }));
-    },
-    log: () => []
+    }
   };
 
-  /* The QR comes first so the room answers during the demo; the last call comes before the draft so filing runs while it plays. */
-  let ORDER = ['title', 'scan', 'how', 'reads', 'pick', 'guess', 'ask', 'digs', 'room', 'draft', 'file', 'next'];
+  /* The QR comes first so the room answers during the demo; the room's turn comes before the draft so filing runs while it plays. */
+  let ORDER = ['title', 'scan', 'reads', 'guess', 'ask', 'digs', 'room', 'draft', 'file', 'next'];
 
-  /* A status chip in the top bar: filing runs in the background and never takes the screen away. */
-  const chipEl = h('button', { class: 'st-chip', type: 'button', hidden: true, onclick: () => { const i = ORDER.indexOf('file'); if (i >= 0) go(i, A.filed && !busy ? 1 : 0); } });
-  $('#mode').after(chipEl);
-  function chip(text, state) { chipEl.hidden = !text; chipEl.textContent = text || ''; chipEl.className = 'st-chip' + (state ? ' ' + state : ''); }
+  /* ---------------- the File button: always in the top right ---------------- */
+  let lastErr = '', busyAt = 0, busyTick = 0;
+  function showErr(sc) { if (sc.err) { sc.err.textContent = lastErr; sc.err.hidden = !lastErr; } }
+  function pill() {
+    if (!A || !roomUrl()) { pillEl.hidden = true; return; }
+    let text = 'File the story', cls = '';
+    if (busy) {
+      const s = Math.floor((performance.now() - busyAt) / 1000);
+      text = 'Reading the room… ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); cls = 'busy';
+    } else if (lastErr) { text = 'Not filed. See why'; cls = 'err'; }
+    else if (A.filed) { text = 'Filed from ' + A.filed.n_real + ' ' + realWord(); cls = 'done'; }
+    pillEl.hidden = false;
+    pillEl.className = 'st-pill' + (cls ? ' ' + cls : '');
+    fill(pillEl, h('i', { 'aria-hidden': 'true' }), h('span', null, text));
+  }
+  pillEl.addEventListener('click', () => {
+    const fi = ORDER.indexOf('file');
+    if (busy || lastErr) return go(fi, 0);
+    if (A.filed) return go(fi, 1);
+    fileStory();
+  });
   function syncFile() {
-    $$('[data-file]').forEach(b => { b.disabled = busy || !roomUrl(); b.textContent = fileLabel(); });
-    rail();
+    $$('[data-file]').forEach(b => { b.disabled = busy || !roomUrl(); const s = b.querySelector('span'); if (s) s.textContent = fileLabel(); });
+    pill(); rail();
   }
   function fileErr(msg) {
+    lastErr = msg; syncFile();
     const sc = S[ORDER[cur.si]];
-    if (sc && sc.err && mounted.si === cur.si) { sc.err.textContent = msg; sc.err.hidden = false; } else chip(msg, 'err');
+    if (sc && mounted.si === cur.si) showErr(sc);
   }
 
   /* ---------------- filing, live ---------------- */
@@ -888,42 +780,41 @@
     if (busy) return;
     if (!roomUrl()) return fileErr('Publish the room survey first, on the assignment page.');
     if (!A.rehearsal) {
-      const ok = await approve('One paid Flashpoint read of the room survey, about $0.50, then Legwork rewrites the story from the real answers. Spent on real people so far: ' +
-        money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room) + '.');
+      const ok = await approve('Legwork reads every answer this room has sent and rewrites the story from them. That’s one paid Flashpoint read, about $0.50. ' +
+        'It needs at least 3 answers, so give the room a moment first. Spent on real people so far: ' + money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room) + '.');
       if (!ok) return;
     }
     const fi = ORDER.indexOf('file'), onFile = () => cur.si === fi;
-    busy = true;
-    const before = A.filed && A.filed.written_at, seen = (A.events || []).length;
-    chip('Reading the room…', 'busy'); syncFile();
+    busy = true; lastErr = ''; busyAt = performance.now();
+    clearInterval(busyTick); busyTick = setInterval(pill, 1000);
+    const before = A.filed && A.filed.written_at;
+    syncFile();
     if (onFile()) go(fi, 0, true);
     try {
       await api('/api/legwork/' + ID + '/room', { approve: true, step: 'file', params: {} });
     } catch (e) {
-      busy = false; chip(''); syncFile();
+      busy = false; clearInterval(busyTick);
       if (onFile()) go(fi, 0, true);
       return fileErr(e.message);
     }
-    let shown = seen;
     for (let i = 0; i < 400; i++) {
       await sleep(1300);
       let a;
       try { a = await api('/api/legwork/' + ID); } catch (e) { continue; }
       A = a;
-      (a.events || []).slice(shown).forEach(e => Log.add(e)); shown = (a.events || []).length;
       if (a.busy || a.status === 'running' || a.status === 'queued') continue;
       break;
     }
-    busy = false;
-    mode();
+    busy = false; clearInterval(busyTick);
     if (A.filed && A.filed.written_at !== before) {
-      chip('Filed from ' + A.filed.n_real + (A.rehearsal ? ' simulated answers' : ' real answers'), 'done');
       syncFile();
+      const r = pillEl.getBoundingClientRect(), n = ((A.room || {}).rows || []).length;
+      Field.ring(r.left + r.width / 2, r.top + r.height / 2, 14);
+      Field.tint(Math.min(.5, n / (n + 10)));
       if (onFile()) { mounted.si = -1; go(fi, 1); }   // rebuild the scene with the new answers
     } else {
-      chip('Not filed', 'err'); syncFile();
       if (onFile()) go(fi, 0, true);
-      fileErr(A.error || 'The story was not filed. Check the assignment page.');
+      fileErr(A.error || 'The story was not filed. Open the assignment page to see why.');
     }
   }
 
@@ -940,7 +831,7 @@
     if (old) Field.pulse(innerWidth / 2, innerHeight / 2, 3.5);
     mounted.si = si; mounted.el = el;
   }
-  async function go(si, bi, quiet) {
+  async function go(si, bi) {
     si = clamp(si, 0, ORDER.length - 1);
     const sc = S[ORDER[si]];
     bi = clamp(bi || 0, 0, sc.beats - 1);
@@ -953,7 +844,6 @@
     cur = { si, bi };
     rail();
     history.replaceState(null, '', '#' + si + (bi ? '.' + bi : ''));
-    if (!quiet) Log.play(sc.log ? sc.log(bi) : []);
     await twoFrames();
     if (cur.si !== si || cur.bi !== bi) return;
     Field.set(sc.form(bi), { keepColor: si >= ORDER.indexOf('file') && !!A.filed });
@@ -972,19 +862,19 @@
   }
   function rail() {
     railEl.replaceChildren(...ORDER.map((k, i) => h('button', {
-      type: 'button', class: (i < cur.si ? 'seen' : '') + (i === cur.si ? ' cur' : '') + (k === 'file' && A.filed ? ' live' : '') + (k === 'file' && busy ? ' busy' : ''),
+      type: 'button', class: (i < cur.si ? 'seen' : '') + (i === cur.si ? ' cur' : '') + (k === 'room' ? ' you' : '') + (k === 'file' && A.filed ? ' live' : '') + (k === 'file' && busy ? ' busy' : ''),
       'aria-current': i === cur.si ? 'step' : null, onclick: () => go(i, 0)
     }, h('i'), h('span', null, S[k].name))));
+    const last = cur.si >= ORDER.length - 1 && cur.bi >= S[ORDER[cur.si]].beats - 1;
+    backEl.disabled = cur.si <= 0 && cur.bi <= 0;
+    nextEl.disabled = last;
   }
+  backEl.addEventListener('click', () => { prev(); quiet(); });
+  nextEl.addEventListener('click', () => { next(); quiet(); });
 
-  /* ---------------- chrome: clock, mode, keys, theme ---------------- */
-  function clock() { $('#clock').textContent = new Date().toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' ET'; }
-  function mode() {
-    const el = $('#mode');
-    if (A.rehearsal) { el.replaceChildren('Rehearsal: answers are simulated, nothing is paid'); return; }
-    const s = A.spent || {};
-    el.replaceChildren(money((s.report || 0) + (s.room || 0)) + ' spent on Flashpoint', A.filed ? h('b', null, '  ·  filed from real answers') : '');
-  }
+  /* ---------------- keys, pointer, theme ---------------- */
+  function quiet() { hintEl.classList.add('gone'); }
+  setTimeout(quiet, 15000);
   function theme(x, y) {
     const nextTheme = root.dataset.theme === 'light' ? 'dark' : 'light';
     const apply = () => { root.dataset.theme = nextTheme; try { localStorage.setItem('lw-stage-theme', nextTheme); } catch (e) { /* private mode */ } Field.colors(); };
@@ -993,13 +883,13 @@
     root.style.setProperty('--vr', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
     document.startViewTransition(apply);
   }
-  let px = innerWidth / 2, py = innerHeight / 2, touched = false;
+  let px = innerWidth / 2, py = innerHeight / 2;
   addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; }, { passive: true });
   addEventListener('keydown', e => {
-    if ($('#approve').open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ($('#approve').open || e.metaKey || e.ctrlKey || e.altKey || !A) return;
     const k = e.key;
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(k) >= 0) {
-      if (k === 'Enter' && e.target.closest && e.target.closest('button, a')) return;
+      if ((k === 'Enter' || k === ' ') && e.target.closest && e.target.closest('button, a')) return;
       e.preventDefault(); next();
     } else if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(k) >= 0) { e.preventDefault(); prev(); }
     else if (k === 'Home') go(0, 0);
@@ -1008,7 +898,7 @@
     else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen && root.requestFullscreen().catch(() => {}); }
     else if (k === 't' || k === 'T') theme(px, py);
     else return;
-    if (!touched) { touched = true; $('#keys').classList.add('gone'); }
+    quiet();
   });
   /* Click empty space: a ring goes out through the dots. Press and hold: the loose dots gather; let go and they burst. */
   let press = null, holdT = 0;
@@ -1024,19 +914,20 @@
     const held = performance.now() - press.t > 200;
     if (held) Field.release(e.clientX, e.clientY); else if (burst) Field.ring(e.clientX, e.clientY, 7);
     press = null;
+    quiet();
   }
   addEventListener('pointerup', e => unpress(e, true));
   addEventListener('pointercancel', e => unpress(e, false));
   stageEl.addEventListener('pointerover', e => {
     const el = e.target.closest && e.target.closest('.st-display, .st-h2');
-    if (!el || el.children.length || el.hasAttribute('aria-label') || el.dataset.cool || !el.textContent.trim()) return;
+    if (!el || el.children.length || el.hasAttribute('aria-label') || el.dataset.cool || el.dataset.count || !el.textContent.trim()) return;
     el.dataset.cool = '1';
     setTimeout(() => { delete el.dataset.cool; }, 1600);
     scramble(el, el.textContent, 480);
   });
   let swipeX = null;
   addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive: true });
-  addEventListener('touchend', e => { if (swipeX == null) return; const dx = e.changedTouches[0].clientX - swipeX; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)(); swipeX = null; });
+  addEventListener('touchend', e => { if (swipeX == null || !A) return; const dx = e.changedTouches[0].clientX - swipeX; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)(); swipeX = null; });
   let rt = 0;
   addEventListener('resize', () => {
     clearTimeout(rt);
@@ -1048,26 +939,32 @@
   });
 
   /* ---------------- start ---------------- */
+  /* At / the demo plays the newest assignment that has a story: real runs before rehearsals. */
+  async function latest() {
+    const list = (await api('/api/legwork')).filter(c => c.filed || c.status === 'drafted' || c.status === 'filed');
+    list.sort((a, b) => (Number(!!a.rehearsal) - Number(!!b.rehearsal)) || String(b.updated).localeCompare(String(a.updated)));
+    return list[0] ? list[0].id : null;
+  }
+  function halt(title, body, href, label) {
+    nextEl.disabled = backEl.disabled = true;
+    stageEl.append(scene('st-center', h('h1', { class: 'st-h2' }, title), h('p', { class: 'st-lead' }, body), h('a', { class: 'st-btn st-btn-xl', href }, h('span', null, label))));
+  }
   async function start() {
     try { const saved = localStorage.getItem('lw-stage-theme'); if (saved) root.dataset.theme = saved; } catch (e) { /* private mode */ }
     Field.init();
-    clock(); setInterval(clock, 1000);
-    try { A = await api('/api/legwork/' + ID); } catch (e) {
-      stageEl.append(h('section', { class: 'st-scene st-title' }, h('h1', { class: 'st-h2' }, 'This assignment could not be loaded.'), h('p', { class: 'st-p' }, e.message), h('a', { class: 'st-btn', href: '/' }, 'Back to Legwork')));
-      return;
-    }
-    if (!A.draft) {
-      stageEl.append(h('section', { class: 'st-scene st-title' }, h('h1', { class: 'st-h2' }, 'This assignment is still reporting.'), h('p', { class: 'st-p' }, 'The stage opens once the draft is written.'), h('a', { class: 'st-btn', href: '/legwork/' + ID }, 'Open the assignment')));
-      return;
-    }
-    document.title = 'Legwork — ' + ((A.pick && A.pick.candidates && A.pick.candidates[A.pick.chosen || 0] || {}).headline || 'on assignment');
-    mode();
+    try {
+      if (!ID) ID = await latest();
+      if (!ID) { location.replace('/assignments'); return; }
+      A = await api('/api/legwork/' + ID);
+    } catch (e) { return halt('The demo could not be loaded.', e.message, '/assignments', 'See all assignments'); }
+    if (!A.draft) return halt('This assignment is still reporting.', 'The demo opens once the draft is written.', '/legwork/' + ID + '/story', 'Watch it report');
+    document.title = 'Legwork — ' + ((A.pick && A.pick.candidates && A.pick.candidates[A.pick.chosen || 0] || {}).headline || 'the demo');
     if (!roomUrl()) ORDER = ORDER.filter(k => k !== 'scan');
     if (A.filed) Field.tint(Math.min(.5, ((A.room || {}).rows || []).length / (((A.room || {}).rows || []).length + 10)));
     try { await document.fonts.load('600 80px Geist'); } catch (e) { /* fall back to the system face */ }
     const m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+    pill();
     go(m ? Number(m[1]) : 0, m && m[2] ? Number(m[2]) : 0);
-    setInterval(() => { if (!busy) mode(); }, 5000);
   }
   start();
 })();

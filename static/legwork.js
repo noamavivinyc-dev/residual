@@ -74,7 +74,8 @@
         h('h1', null, 'An AI reporter that goes and asks.'),
         h('p', { class: 'lw-lead' }, 'Legwork reads the local news, finds a story that never heard from the students it affects, writes down what it expects them to say, then asks them. It follows up on whatever surprised it, and writes the story from what people actually said.'),
         h('div', { class: 'lw-actions' },
-          h('button', { class: 'btn btn-ink btn-lg', onclick: start }, 'Start an assignment'),
+          list.some(c => c.filed || c.status === 'drafted') ? h('a', { class: 'btn btn-ink btn-lg', href: '/' }, 'Play the demo') : null,
+          h('button', { class: 'btn ' + (list.some(c => c.filed || c.status === 'drafted') ? 'btn-quiet' : 'btn-ink') + ' btn-lg', onclick: start }, 'Start an assignment'),
           h('button', { class: 'btn btn-quiet btn-lg', onclick: rehearse }, 'Rehearse without Flashpoint'))),
       h('ol', { class: 'lw-loop' }, LOOP.map(([t, d], i) => h('li', null, h('span', { class: 'lw-loop-n' }, String(i + 1)), h('b', null, t), h('span', null, d)))),
       h('section', { class: 'lw-list' },
@@ -84,7 +85,8 @@
 
   function card(c) {
     const state = c.filed ? 'Filed · ' + c.real + ' real answers' : c.status === 'drafted' ? 'Draft · synthetic pre-test' : c.status === 'needs_attention' ? 'Needs attention' : 'Reporting…';
-    return h('a', { class: 'lw-card', href: '/legwork/' + c.id },
+    const ready = c.filed || c.status === 'drafted' || c.status === 'filed';
+    return h('a', { class: 'lw-card', href: '/legwork/' + c.id + (ready ? '' : '/story') },
       h('span', { class: 'lw-card-top' }, h('span', { class: 'lw-tag' + (c.filed ? ' real' : '') }, state), c.rehearsal ? h('span', { class: 'lw-tag warn' }, 'Rehearsal') : null),
       h('b', null, c.headline || 'Finding a story…'),
       h('span', { class: 'muted' }, when(c.updated) + (c.spent ? ' · ' + money(c.spent) + ' spent' : '')));
@@ -95,10 +97,10 @@
       'Legwork will read local news, pick a story and ask a Flashpoint synthetic panel of 10 fictional students twice. Roughly six paid Flashpoint calls. Nothing is published and no one is emailed.',
       'Ceiling: $5.00 from the wallet');
     if (!ok) return;
-    try { const r = await api('/api/legwork', { approve: true }); location.href = '/legwork/' + r.id; } catch (e) { toast(e.message); }
+    try { const r = await api('/api/legwork', { approve: true }); location.href = '/legwork/' + r.id + '/story'; } catch (e) { toast(e.message); }
   }
   async function rehearse() {
-    try { const r = await api('/api/legwork', { rehearsal: true }); location.href = '/legwork/' + r.id; } catch (e) { toast(e.message); }
+    try { const r = await api('/api/legwork', { rehearsal: true }); location.href = '/legwork/' + r.id + '/story'; } catch (e) { toast(e.message); }
   }
 
   /* ---------------- assignment ---------------- */
@@ -120,7 +122,7 @@
   function drawAssignment() {
     const story = (a.pick || {}).story || {};
     crumbs.textContent = '';
-    crumbs.append(h('a', { href: '/' }, 'Assignments'), h('span', null, '/'), h('span', null, (a.filed || a.draft || {}).headline || story.headline || 'New assignment'));
+    crumbs.append(h('a', { href: '/assignments' }, 'Assignments'), h('span', null, '/'), h('span', null, (a.filed || a.draft || {}).headline || story.headline || 'New assignment'));
     banner.hidden = !a.rehearsal;
     banner.textContent = a.rehearsal ? 'Rehearsal: no Flashpoint calls. Every answer on this page was simulated by the model to test the loop.' : '';
     const keepScroll = window.scrollY;
@@ -157,7 +159,7 @@
       h('div', { class: 'lw-byline' },
         h('span', { class: 'lw-tag' + (real ? ' real' : '') }, real ? 'Filed · ' + s.n_real + ' real answers' : 'Draft · synthetic pre-test'),
         h('span', { class: 'muted' }, 'By Legwork, an AI reporter · ' + when(s.written_at)),
-        h('a', { class: 'lw-stage-link', href: '/legwork/' + a.id + '/stage' }, 'Open the stage')),
+        a.draft ? h('a', { class: 'btn btn-ink lw-play', href: '/legwork/' + a.id }, 'Play the demo') : null),
       h('h1', { class: 'lw-headline' }, s.headline),
       h('p', { class: 'lw-dek' }, s.dek),
       h('p', { class: 'lw-lede' }, s.lede),
@@ -339,7 +341,7 @@
         cmp ? bars(cmp.options, [cmp.expected ? { kind: 'expected', pct: cmp.expected } : null, cmp.synthetic ? { kind: 'synthetic', pct: cmp.synthetic.pct, n: cmp.synthetic.n } : null, { kind: 'real', pct: cmp.real.pct, n: cmp.real.n }]) : null,
         cmp ? legend([cmp.expected ? { kind: 'expected', pct: cmp.expected } : null, cmp.synthetic ? { kind: 'synthetic', pct: cmp.synthetic.pct, n: cmp.synthetic.n } : null, { kind: 'real', pct: cmp.real.pct, n: cmp.real.n }]) : null,
         h('p', { class: 'lw-room-n' }, (room.rows || []).length + (a.rehearsal ? ' simulated answers (rehearsal)' : ' real answers so far')),
-        h('a', { class: 'btn btn-quiet btn-sm', href: '/legwork/' + a.id }, 'Back to the story'))));
+        h('a', { class: 'btn btn-quiet btn-sm', href: '/legwork/' + a.id + '/story' }, 'Back to the story'))));
   }
 
   if (id) load(); else home();
