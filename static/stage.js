@@ -391,7 +391,7 @@
   S.scan = {
     name: 'Scan', beats: 1,
     build() {
-      this.url = roomUrl();
+      this.url = qrUrl();
       this.qr = h('div', { class: 'st-qr slot' });
       this.parts = [h('h2', { class: 'st-display rv' }, 'Scan now.'),
         h('p', { class: 'st-h3 rv' }, 'You’re the last round of reporting. Three questions, under a minute, no names.'),
@@ -682,6 +682,11 @@
     const u = (A.room || {}).public_url;
     return u && /^https:\/\/flashpointopinions\.com\//.test(u) ? u : null;
   }
+  /* What the QR code opens: the hosted phone page when there is one, which then opens the survey; otherwise the survey itself. */
+  function qrUrl() {
+    const s = (A.room || {}).scan_url;
+    return roomUrl() && s && /^https:\/\/[a-z0-9-]+\.vercel\.app\/scan$/.test(s) ? s : roomUrl();
+  }
   /* The crisp QR fades in over the dots once they have landed, so a phone can read it. */
   function paintQR(sc, live) {
     if (!sc.url || sc.qr.firstChild || !window.QR) return;
@@ -724,7 +729,7 @@
     name: 'Last call', beats: 1,
     build() {
       const q = roomQ();
-      this.url = roomUrl();
+      this.url = qrUrl();
       this.qr = h('div', { class: 'st-qr st-qr-sm slot' });
       this.err = h('p', { class: 'st-p st-error', hidden: true });
       this.timer = h('p', { class: 'st-timer rv', 'aria-live': 'off' }, '0:30');
