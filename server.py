@@ -82,6 +82,7 @@ def legwork_post(handler,path,d):
     if action=='acknowledge':handler.reply(legwork.public(legwork.acknowledge(STORE,a['id'])));return True
     if action=='archive':
         a['archived']=True;STORE.put('assignment',a,a['id']);handler.reply({'ok':True});return True
+    if action=='redraft':legwork.background(legwork.redraft,STORE,a['id']);handler.reply({'id':a['id']},202);return True
     if paid_step and d.get('approve') is not True:raise ValueError('Approve this paid Flashpoint step first.')
     if action=='resume':
         if a['status'] not in ('needs_attention','queued'):raise ValueError('This assignment is not waiting to resume.')

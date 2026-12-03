@@ -359,6 +359,33 @@ def open_answers(waves):
     return out
 
 
+def respondents(waves):
+    """Each respondent's open answers with their own closed answers decoded, so quotes are attributed consistently."""
+    out = []
+    for w in waves:
+        closed = [q for q in w['questionnaire']['questions'] if q['type'] == 'single']
+        opened = [q for q in w['questionnaire']['questions'] if q['type'] == 'open']
+        for r in w['rows']:
+            said = [value(r, q['label']) for q in opened]
+            said = [t for t in said if len(t) >= 3]
+            if not said:
+                continue
+            answered = {}
+            for q in closed:
+                c = code_of(value(r, q['label']), q['options'])
+                if c:
+                    answered[q['text']] = q['options'][c]
+            out.append({'response_id': r['id'], 'wave': w['number'], 'their_closed_answers': answered, 'said': said})
+    return out
+
+
+def outlet(source):
+    return {'www.amherstma.gov': 'the Town of Amherst website', 'amherstma.gov': 'the Town of Amherst website',
+            'theamherstcurrent.org': 'The Amherst Current', 'www.amherstindy.org': 'the Amherst Indy',
+            'amherststudent.com': 'The Amherst Student', 'dailycollegian.com': 'The Massachusetts Daily Collegian',
+            'www.gazettenet.com': 'the Daily Hampshire Gazette', 'www.masslive.com': 'MassLive'}.get(source['domain'], source['domain'])
+
+
 def verify_quotes(quotes, answers):
     """Keep a quote only if it is verbatim text from the respondent it cites."""
     kept, dropped = [], 0
@@ -507,27 +534,30 @@ def follow_up(a):
 
 
 def story_inputs(a):
-    return {'story': a['pick']['story'], 'sources': [{k: s[k] for k in ('id', 'title', 'domain', 'url')} for s in a['sources']
+    return {'story': a['pick']['story'], 'sources': [{'outlet': outlet(s), 'title': s['title'], 'excerpt': s['text'][:900]} for s in a['sources']
                                                       if s['id'] in a['pick']['story']['source_ids']],
             'reporting_question': a['expect']['reporting_question'], 'expected_before_asking': a['expect']['expected_summary'],
             'biggest_surprise': a['surprise']['finding'],
             'waves': [{'wave': w['number'], 'who': w['who'], 'n': len(w['rows']), 'closed_results': w['tallies']} for w in a['waves']]}
 
 
-WRITING = ('Write like a careful local reporter: plain, specific, short paragraphs, no hype, no invented facts. Facts about the '
-           'event come only from the cited sources. Report answers as counts ("7 of 10"), never as if they were a poll of a '
-           'population. Quotes must be copied word for word from the open answers given, with the response_id; at most three. ')
+WRITING = ('Write like a careful local reporter: plain, specific, short paragraphs, no hype, no invented facts. You are one AI '
+           'reporter: refer to yourself as "Legwork" or "the reporter", never a team. Facts about the '
+           'event come only from the source excerpts; attribute them by outlet name (never by an ID). Report answers as counts '
+           '("7 of 10"), never as if they were a poll of a population. Headline and dek in sentence case. Quotes must be copied '
+           'word for word from the "said" text given, with its response_id; at most three. Each respondent comes with their own '
+           'closed answers: introduce a quote consistently with them (for example "one respondent who said they had never taken '
+           'a Hampshire course"), and never place a quote where it contradicts the sentence around it. ')
 
 
 def write_draft(a):
-    answers = [{'response_id': k, 'answers': v['texts']} for k, v in open_answers(a['waves']).items()]
     out = model('You are Legwork, an AI reporter. ' + WRITING + 'This is a DRAFT reported only from a Flashpoint SYNTHETIC pre-test: '
                 'ten fictional student personas, asked twice. Call them "synthetic respondents" or "simulated students", never '
-                'students or people, and say plainly in the lede or second paragraph that real students have not been asked yet. '
+                'students or people, including in the headline and dek (the headline must make clear this is a pre-test), and say plainly in the lede or second paragraph that real students have not been asked yet. '
                 'Lead with the surprise. Include expected_vs_heard (2–3 pairs: what you expected before asking vs what you heard) '
                 'and next_question (what you would ask real students first). Headline under 14 words, dek under 30, body 4–6 '
-                'paragraphs under 70 words each. Inputs: ' + json.dumps(story_inputs(a)) + ' Open answers (synthetic): '
-                + json.dumps(answers), max_tokens=3000, schema=DRAFT_SCHEMA)
+                'paragraphs under 70 words each. Inputs: ' + json.dumps(story_inputs(a)) + ' Respondents (synthetic): '
+                + json.dumps(respondents(a['waves'])), max_tokens=3000, schema=DRAFT_SCHEMA)
     quotes, dropped = verify_quotes(out.get('quotes'), open_answers(a['waves']))
     return {**{k: out[k] for k in ('headline', 'dek', 'lede', 'body', 'expected_vs_heard', 'next_question')},
             'quotes': quotes, 'quotes_dropped': dropped, 'basis': 'synthetic', 'written_at': now()}
@@ -607,10 +637,16 @@ def run(store, aid):
 
 # ---------- real people ----------
 
+NOT_STUDENT = 'Does not apply: I am not a student here'
+
+
 def room_questionnaire(a):
-    """Three questions, under a minute: the surprise question, the forward question, and why."""
+    """Three questions, under a minute: the surprise question, the forward question, and why.
+    The room includes judges and staff, so each closed question ends with a way out."""
     q1 = next(q for q in a['expect']['questions'] if q['label'] == a['surprise']['gap']['label'])
     q2 = a['surprise']['closed'][1]
+    q1 = {**q1, 'options': q1['options'][:4] + [NOT_STUDENT]}
+    q2 = {**q2, 'options': q2['options'][:4] + [NOT_STUDENT]}
     return questionnaire('Legwork: ' + a['pick']['story']['headline'],
                          a['expect']['context_for_respondents'] + ' Three quick anonymous questions for a news story an AI '
                          'reporter is writing live at the Flashpoint x Amherst hackathon. About 40 seconds.',
@@ -642,7 +678,13 @@ def compare(a, room_tallies):
         else:
             ref = a['waves'][1]['tallies'].get('Q2')
             expected = None
-        out.append({'label': label, 'text': t['text'], 'options': t['options'], 'real': t, 'synthetic': ref,
+        out_code = next((k for k, v in t['options'].items() if v == NOT_STUDENT), None)
+        counts = {k: c for k, c in t['counts'].items() if k != out_code}
+        n = sum(counts.values())
+        students = {**t, 'options': {k: v for k, v in t['options'].items() if k != out_code}, 'counts': counts, 'n': n,
+                    'pct': {k: (round(100 * c / n, 1) if n else None) for k, c in counts.items()},
+                    'not_students': t['counts'].get(out_code, 0) if out_code else 0}
+        out.append({'label': label, 'text': t['text'], 'options': students['options'], 'real': students, 'synthetic': ref,
                     'expected': {str(i + 1): p for i, p in enumerate(expected)} if expected else None})
     return out
 
@@ -658,8 +700,10 @@ def file_story(a):
                 '(response_ids below). Include what_changed (2 sentences: how the story changed once real people answered), '
                 'expected_vs_heard (2–3 pairs: what the reporter expected vs what real people said) and next_question (what it '
                 'would ask next). Headline under 14 words, dek under 30, body 4–6 paragraphs under 70 words each. Inputs: '
-                + json.dumps({**story_inputs(a), 'real_people': a['room']['comparison']}) + ' Real open answers: '
-                + json.dumps([{'response_id': k, 'answers': v['texts']} for k, v in real.items()]), max_tokens=3000, schema=FILE_SCHEMA)
+                + json.dumps({**story_inputs(a), 'real_people': a['room']['comparison']}) + ' (In real_people, "n" counts only '
+                'students; "not_students" answered "does not apply". Report them separately.) Real respondents: '
+                + json.dumps(respondents([{'number': 3, 'questionnaire': room['questionnaire'], 'rows': room['rows']}])),
+                max_tokens=3000, schema=FILE_SCHEMA)
     quotes, dropped = verify_quotes(out.get('quotes'), real)
     return {**{k: out[k] for k in ('headline', 'dek', 'lede', 'body', 'expected_vs_heard', 'next_question', 'what_changed')},
             'quotes': quotes, 'quotes_dropped': dropped, 'basis': 'real', 'n_real': len(room['rows']), 'written_at': now()}
@@ -739,6 +783,17 @@ def room_step(store, aid, action, params=None):
     finally:
         RUN_LOCK.release()
     return a
+
+
+def redraft(store, aid):
+    """Rewrite the draft from the saved answers. No Flashpoint calls; the old draft is kept."""
+    a = get(store, aid)
+    if not a.get('draft') or a.get('filed'):
+        raise ValueError('Only an unfiled draft can be rewritten.')
+    a.setdefault('draft_history', []).append(a.pop('draft'))
+    a['status'] = 'queued'
+    save(store, a, 'Rewriting the draft from the same saved answers (no new Flashpoint calls)', 'draft')
+    return run(store, aid)
 
 
 def acknowledge(store, aid):

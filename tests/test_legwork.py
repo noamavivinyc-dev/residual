@@ -75,6 +75,7 @@ class FakeFlash:
             return {'structuredContent': {'status': 'published', 'public_url': 'https://flashpointopinions.com/' + args['survey_id']}}
         if brief.startswith('Read ONLY actual completed responses from real'):
             rows = [{'response_id': f'h{i}', 'answers': {'R1': '1', 'R2': '1', 'R3': 'I drive in every weekend, it is the only way.'}} for i in range(1, 6)]
+            rows.append({'response_id': 'h6', 'answers': {'R1': '4', 'R2': '4', 'R3': 'I am a judge, not a student.'}})
             return {'structuredContent': {'rows': rows}}
         raise AssertionError('unexpected Flashpoint call: ' + brief[:80])
 
@@ -121,11 +122,23 @@ class LegworkTest(unittest.TestCase):
         self.assertEqual([q['label'] for q in a['room']['questionnaire']['questions']], ['R1', 'R2', 'R3'])
         a = legwork.room_step(self.store, a['id'], 'file')
         self.assertEqual(a['status'], 'filed', a.get('error'))
-        self.assertEqual(a['filed']['n_real'], 5)
+        self.assertEqual(a['filed']['n_real'], 6)
+        self.assertEqual(a['room']['questionnaire']['questions'][0]['options']['4'], legwork.NOT_STUDENT)
         self.assertEqual(a['filed']['quotes'][0]['source'], 'real')
         r1 = next(c for c in a['room']['comparison'] if c['label'] == 'R1')
         self.assertEqual(r1['real']['counts']['1'], 5)
+        self.assertEqual(r1['real']['n'], 5, 'people who are not students are kept out of the student comparison')
+        self.assertEqual(r1['real']['not_students'], 1)
+        self.assertEqual(r1['real']['pct']['1'], 100.0)
         self.assertEqual(r1['synthetic']['counts']['2'], 8)
+
+    def test_redraft_makes_no_paid_calls(self):
+        a = legwork.run(self.store, legwork.create(self.store)['id'])
+        calls = len(self.flash.calls)
+        a = legwork.redraft(self.store, a['id'])
+        self.assertEqual(a['status'], 'drafted', a.get('error'))
+        self.assertEqual(len(self.flash.calls), calls)
+        self.assertEqual(len(a['draft_history']), 1)
 
     def test_ceiling_stops_spending(self):
         a = legwork.create(self.store, limit_usdc=2)
