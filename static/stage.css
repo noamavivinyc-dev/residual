@@ -68,6 +68,17 @@ button { font: inherit; }
 .st-rail button.cur span, .st-rail:hover button span { opacity: 1; transform: none; }
 .st-rail button.cur span { color: var(--ink); }
 .st-rail button.live i { background: var(--people); }
+.st-rail button.busy i { background: var(--people); animation: st-blink 1.2s ease-in-out infinite; }
+.st-chip {
+  pointer-events: auto; appearance: none; cursor: pointer; position: relative; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--text); font: 400 12.5px/1 var(--mono); padding: 7px 12px 7px 26px; white-space: nowrap;
+}
+.st-chip::before { content: ""; position: absolute; left: 11px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--muted); }
+.st-chip.busy::before { background: var(--people); animation: st-blink 1.2s ease-in-out infinite; }
+.st-chip.done { color: var(--ink); border-color: var(--people); }
+.st-chip.done::before { background: var(--people); }
+.st-chip.err::before { background: var(--ink); }
+@keyframes st-blink { 50% { opacity: .25; } }
 .st-keys { margin: 0; justify-self: end; font: 400 12.5px/1 var(--mono); color: var(--muted); transition: opacity .6s var(--ease); }
 .st-keys.gone { opacity: 0; }
 
@@ -76,7 +87,8 @@ button { font: inherit; }
 .st-scene { position: absolute; inset: 104px var(--pad) 128px; display: flex; flex-direction: column; transition: opacity .45s var(--ease), transform .6s var(--ease); }
 .st-scene.out { opacity: 0; transform: translateY(-10px); }
 .st-scene.enter { opacity: 0; transform: translateY(10px); }
-.st-scene a, .st-scene button, .st-scene .st-person, .st-scene .st-hover { pointer-events: auto; }
+.st-scene a, .st-scene button, .st-scene .st-person, .st-scene .st-hover, .st-scene .st-display, .st-scene .st-h2 { pointer-events: auto; }
+.st-tab { font-variant-numeric: tabular-nums; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .slot { position: relative; }
@@ -174,13 +186,24 @@ button { font: inherit; }
 .st-check b { font-weight: 400; color: var(--ink); opacity: 0; transition: opacity .4s var(--ease) .9s; }
 .st-check.on b { opacity: 1; }
 
+/* how it works: five steps, and a stream of dots running through them */
+.st-how { justify-content: center; gap: clamp(36px, 8vh, 100px); }
+.st-how-h { max-width: 22em; }
+.st-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(16px, 2.6vw, 52px); }
+.st-step { display: flex; flex-direction: column; gap: clamp(34px, 7vh, 80px); }
+.st-step .st-p { font-size: var(--body); }
+.st-node { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--ink); }
+.st-node.people { background: var(--people); }
+
 /* 7 · room */
 .st-room { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 6vw, 140px); align-items: center; height: 100%; }
 .st-room-text { display: flex; flex-direction: column; gap: clamp(16px, 2.4vh, 30px); }
 .st-qr { width: min(54vh, 42vw); aspect-ratio: 1; position: relative; }
 .st-qr svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s var(--ease); border-radius: 6px; }
 .st-qr.crisp svg { opacity: 1; }
-.st-timer { font: 600 var(--h2)/1 var(--font); color: var(--ink); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.st-qr-sm { width: min(44vh, 34vw); }
+.st-timer { margin: 0; font: 600 var(--h2)/1 var(--font); color: var(--muted); letter-spacing: -.04em; font-variant-numeric: tabular-nums; transition: color .4s var(--ease); }
+.st-timer.low { color: var(--people); }
 .st-url { font: 400 12.5px/1.3 var(--mono); color: var(--muted); word-break: break-all; }
 
 /* 8 · file */
@@ -229,6 +252,8 @@ button { font: inherit; }
 @media (max-width: 900px) {
   .st-q, .st-draft, .st-room, .st-file, .st-pick-grid { grid-template-columns: 1fr; align-items: start; }
   .st-feed { grid-template-columns: 1fr; }
+  .st-steps { grid-template-columns: 1fr 1fr; }
+  .st-chip { display: none; }
   .st-feed li { grid-template-columns: 8em 1fr; }
   .st-keys, .st-log { display: none; }
   .st-foot { grid-template-columns: 1fr; justify-items: center; }
@@ -236,5 +261,6 @@ button { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rv, .st-feed li, .st-scene { transition: none; transform: none; }
+  .st-chip.busy::before, .st-rail button.busy i { animation: none; }
   ::view-transition-new(root) { animation: none; }
 }

@@ -72,6 +72,20 @@
       if (k < 1) requestAnimationFrame(f); else { el.textContent = text; el.removeAttribute('aria-label'); el.style.height = ''; }
     })(t0);
   }
+  /* Numbers count up to their value. The element holds its final text until then, for anything that reads it. */
+  function countUp(el, to, dur, fmt) {
+    if (reduce || !to) { el.textContent = fmt(to); return; }
+    const ep = epoch, t0 = performance.now();
+    el.setAttribute('aria-label', fmt(to));
+    (function f(now) {
+      if (ep !== epoch) { el.textContent = fmt(to); return; }
+      const k = Math.min(1, (now - t0) / dur);
+      el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(f); else el.removeAttribute('aria-label');
+    })(t0);
+  }
+  const counted = (cls, to, fmt, tag) => { const el = h(tag || 'p', { class: cls + ' st-tab' }, fmt(to)); el.dataset.count = to; el.fmt = fmt; return el; };
+  const runCounts = (scope, live, dur) => $$('[data-count]', scope).forEach(el => { if (live) countUp(el, Number(el.dataset.count), dur || 1100, el.fmt); });
   function typewrite(el, text, cps) {
     if (reduce) { el.textContent = text; return; }
     const ep = epoch;
@@ -93,7 +107,8 @@
     const c = $('#field'), ctx = c.getContext('2d');
     const N = Math.round(clamp(innerWidth * innerHeight / 700, 1400, 3200));
     const P = [];
-    let W = 0, H = 0, dpr = 1, mx = -1e4, my = -1e4, pal = {}, amb = .17, orbit = null, visible = true;
+    let W = 0, H = 0, dpr = 1, mx = -1e4, my = -1e4, pal = {}, amb = .17, orbit = null, flow = null, visible = true, lastT = 0;
+    let well = null, rings = [], ringId = 0;
     function colors() {
       const cs = getComputedStyle(root);
       ['ink', 'text', 'muted', 'people'].forEach(k => { pal[k] = cs.getPropertyValue('--' + k).trim(); });
@@ -114,7 +129,7 @@
     /* Each target is {x, y, c, a, s, d (delay ms), from {x, y}}. Particle i takes target i; the rest drift. */
     function set(targets, opt) {
       opt = opt || {};
-      orbit = null;
+      orbit = null; flow = null;
       const now = performance.now(), n = Math.min(targets.length, N), keep = opt.keepColor;
       for (let i = 0; i < N; i++) {
         const p = P[i];
@@ -137,7 +152,33 @@
     }
     /* Ambient dots keep a share of blue once real people have answered. */
     function tint(share) { P.forEach((p, i) => { if (p.amb) p.tc = scatter(i) < share ? 'people' : 'muted'; }); }
-    function spin(cx, cy, r, n) { orbit = { cx, cy, r, n: Math.min(n, N), t0: performance.now() }; P.forEach((p, i) => { if (i < orbit.n) { p.amb = false; p.tc = 'ink'; p.ta = .85; p.ts = 1.8; p.k = .05; p.go = 0; p.spawn = null; } }); }
+    /* A stream of dots running left to right through a row of steps, pinching at each one.
+       Past the step at blueAt the dots are real people, so they turn blue. */
+    function stream(f) {
+      orbit = null;
+      const n = Math.min(f.n, N);
+      flow = Object.assign({}, f, { n, u: [], v: [], l: [] });
+      for (let i = 0; i < n; i++) {
+        flow.u.push(rand()); flow.v.push(.00006 + rand() * .00008); flow.l.push(rand() * 2 - 1);
+        const p = P[i]; p.amb = false; p.k = .2; p.ts = 2.2; p.go = 0; p.spawn = null;
+      }
+    }
+    function spin(cx, cy, r, n) { flow = null; orbit = { cx, cy, r, n: Math.min(n, N), t0: performance.now() }; P.forEach((p, i) => { if (i < orbit.n) { p.amb = false; p.tc = 'ink'; p.ta = .85; p.ts = 1.8; p.k = .05; p.go = 0; p.spawn = null; } }); }
+    /* A click sends a ring out through the dots; each dot gets its push when the ring reaches it. */
+    function ring(x, y, power) {
+      if (reduce) return;
+      rings.push({ x, y, t0: performance.now(), id: ++ringId, power: power || 7, max: Math.hypot(W, H) * .55 });
+      if (rings.length > 4) rings.shift();
+    }
+    /* Press and hold: the loose dots spiral in toward the pointer. Let go and they burst. */
+    function gather(x, y) { if (!reduce) well = { x, y, t0: performance.now() }; }
+    function release(x, y) {
+      if (!well) return;
+      const held = Math.min(1, (performance.now() - well.t0) / 900);
+      well = null;
+      ring(x, y, 8 + held * 14);
+      pulse(x, y, 4 + held * 10);
+    }
     function pulse(x, y, power) {
       if (reduce) return;
       const R = Math.max(W, H) * .45;
@@ -145,9 +186,15 @@
     }
     function tick(now) {
       requestAnimationFrame(tick);
+      const dt = Math.min(50, now - (lastT || now)); lastT = now;
       if (!visible) return;
       ctx.clearRect(0, 0, W, H);
       const R = clamp(Math.min(W, H) * .09, 60, 120), R2 = R * R;
+      rings = rings.filter(r => now - r.t0 < 900);
+      rings.forEach(r => { r.front = 10 + (now - r.t0) * 1.25; });
+      const wellOn = well && now - well.t0 > 60, wellR = Math.max(W, H) * .42;
+      if (well) { well.x = mx; well.y = my; }
+      const wellS = wellOn ? Math.min(1, (now - well.t0) / 900) : 0;
       let last = '';
       for (let i = 0; i < N; i++) {
         const p = P[i];
@@ -156,22 +203,52 @@
           const t = (now - orbit.t0) * .00045, ang = (i / orbit.n) * 6.2832 + t * (1 + (i % 3) * .18);
           const rr = orbit.r * (1 + Math.sin(i * 12.9898 + now * .0017) * .09 + (i % 5) * .035);
           tx = orbit.cx + Math.cos(ang) * rr; ty = orbit.cy + Math.sin(ang) * rr; damp = .8;
+        } else if (flow && i < flow.n) {
+          if (!reduce) flow.u[i] += flow.v[i] * dt;
+          const span = flow.x1 - flow.x0;
+          if (flow.u[i] > 1) { flow.u[i] = 0; flow.l[i] = rand() * 2 - 1; p.x = flow.x0; p.y = flow.y; p.vx = p.vy = 0; }
+          const px = flow.x0 + flow.u[i] * span;
+          let m = 1;
+          for (let j = 0; j < flow.nodes.length; j++) m = Math.min(m, Math.abs(px - flow.nodes[j]) / (span / 9));
+          tx = px; ty = flow.y + flow.l[i] * flow.spread * (.1 + .9 * m * m) + Math.sin(now * .002 + i) * 2; damp = .8;
+          p.ta = Math.min(1, flow.u[i] * 14, (1 - flow.u[i]) * 14) * .95;
+          p.tc = px > flow.nodes[flow.blueAt] + 18 ? 'people' : 'text';
         } else if (p.amb) {
           tx = p.ax + Math.sin(now * .00021 + p.ph) * 46; ty = p.ay + Math.cos(now * .00017 + p.ph * 1.7) * 38; damp = .9;
         } else { tx = p.tx; ty = p.ty; damp = .78; }
+        let g = 0;
+        if (wellOn && p.amb) {
+          const wx = well.x - p.x, wy = well.y - p.y, wd = Math.hypot(wx, wy) || 1;
+          if (wd < wellR) {
+            g = wellS * (1 - wd / wellR * .5);
+            p.vx += (wx / wd * 1.15 - wy / wd * .55) * g; p.vy += (wy / wd * 1.15 + wx / wd * .55) * g;
+          }
+        }
         if (now >= p.go) {
           if (p.spawn) { p.x = p.spawn.x; p.y = p.spawn.y; p.vx = p.vy = 0; p.a = 0; p.spawn = null; }
-          p.vx += (tx - p.x) * p.k; p.vy += (ty - p.y) * p.k;
-          p.c = p.tc; p.a += (p.ta - p.a) * .07; p.s += (p.ts - p.s) * .08;
+          p.vx += (tx - p.x) * p.k * (1 - g); p.vy += (ty - p.y) * p.k * (1 - g);
+          p.c = p.tc; p.a += ((g ? Math.max(p.ta, .95 * g) : p.ta) - p.a) * .07; p.s += (p.ts - p.s) * .08;
+        }
+        for (let j = 0; j < rings.length; j++) {
+          const r = rings[j];
+          if (p.rk === r.id) continue;
+          const rx = p.x - r.x, ry = p.y - r.y, rd = Math.hypot(rx, ry) || 1;
+          if (Math.abs(rd - r.front) < 16) { p.rk = r.id; const f = r.power * Math.max(0, 1 - r.front / r.max); p.vx += rx / rd * f; p.vy += ry / rd * f; }
         }
         const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
-        if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R) * (p.amb ? 1.1 : 2.8); p.vx += dx / d * f; p.vy += dy / d * f; }
+        if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R) * (p.amb ? 1.1 : 2.8) * (g ? .35 : 1); p.vx += dx / d * f; p.vy += dy / d * f; }
         p.vx *= damp; p.vy *= damp; p.x += p.vx; p.y += p.vy;
         if (p.a < .012) continue;
         if (p.c !== last) { ctx.fillStyle = pal[p.c] || pal.ink; last = p.c; }
         ctx.globalAlpha = p.a;
-        ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+        const ds = p.s + g * 1.4;
+        ctx.fillRect(p.x - ds / 2, p.y - ds / 2, ds, ds);
       }
+      rings.forEach(r => {
+        const k = (now - r.t0) / 900;
+        ctx.globalAlpha = .45 * (1 - k) * (1 - k); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.front, 0, 6.2832); ctx.stroke();
+      });
       ctx.globalAlpha = 1;
     }
     addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
@@ -179,7 +256,7 @@
     document.addEventListener('pointerleave', () => { mx = my = -1e4; });
     addEventListener('blur', () => { mx = my = -1e4; });
     document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
-    return { init, set, retarget, size, colors, pulse, spin, tint, N, get W() { return W; }, get H() { return H; } };
+    return { init, set, retarget, size, colors, pulse, ring, gather, release, spin, stream, tint, N, get W() { return W; }, get H() { return H; } };
   })();
 
   /* ---------------- formations: shapes built from the layout ---------------- */
@@ -252,6 +329,8 @@
     return rows.map(r => { const c = codeOf((r.answers || {})[label], list); return c ? list.findIndex(o => o[0] === c) : -1; });
   }
   function openLabel(qn) { const q = (qn && qn.questions || []).find(x => x.type === 'open'); return q && q.label; }
+  /* www.example.com and example.com are one outlet. Older runs logged them as two, so the log line is corrected to match. */
+  const outletCount = () => new Set((A.sources || []).map(s => (s.domain || '').replace(/^www\./, ''))).size;
   function events(stages, last) {
     const ev = (A.events || []).filter(e => stages.indexOf(e.stage) >= 0);
     return last ? ev.slice(-last) : ev;
@@ -273,7 +352,10 @@
     function push(e) {
       const span = h('span'), li = h('li', null, h('time', null, time(e.at)), span);
       logEl.append(li);
-      typewrite(span, A && A.rehearsal ? String(e.message).replace(/\breal (people|answers?|respondents?)\b/gi, 'simulated $1') : e.message, 110);
+      let msg = String(e.message || '');
+      if (e.stage === 'scan') msg = msg.replace(/from \d+ outlets/, 'from ' + outletCount() + ' outlets');
+      if (A && A.rehearsal) msg = msg.replace(/\b(r)eal (people|answers?|respondents?)\b/gi, (m, r, w) => (r === 'R' ? 'Simulated ' : 'simulated ') + w);
+      typewrite(span, msg, 110);
       const items = $$('li', logEl);
       items.forEach((x, i) => { x.classList.toggle('old', i < items.length - 1); x.classList.toggle('older', i < items.length - 2); });
       while (logEl.children.length > 3) logEl.firstChild.remove();
@@ -305,10 +387,55 @@
     log: () => events(['scan'], 1)
   };
 
+  /* Right after the title the wordmark's dots become the room's QR code, so the room answers during the demo. */
+  S.scan = {
+    name: 'Scan', beats: 1,
+    build() {
+      this.url = roomUrl();
+      this.qr = h('div', { class: 'st-qr slot' });
+      this.parts = [h('h2', { class: 'st-display rv' }, 'Scan now.'),
+        h('p', { class: 'st-h3 rv' }, 'You’re the last round of reporting. Three questions, under a minute, no names.'),
+        h('p', { class: 'st-p rv' }, 'Before this demo ends, Legwork reads your answers and rewrites the story with them.'),
+        h('p', { class: 'st-url rv' }, (this.url || '').replace('https://', ''))];
+      return h('section', { class: 'st-scene' }, h('div', { class: 'st-room' }, h('div', { class: 'st-room-text' }, this.parts), this.qr));
+    },
+    beat(b, live) { reveal(this.parts, 220, live ? 500 : 0); paintQR(this, live); },
+    form() { return qrDots(this.qr, this.url); },
+    log: () => []
+  };
+
+  S.how = {
+    name: 'How', beats: 1,
+    build() {
+      const src = A.sources || [];
+      const steps = [['Reads', src.length + ' local stories from ' + outletCount() + ' outlets.'],
+        ['Picks', 'The one where nobody asked the people it affects.'],
+        ['Guesses', 'Writes down what it expects them to say, and locks it.'],
+        ['Asks', 'Tests its questions on simulated people, then asks real ones.'],
+        ['Writes', 'The story, from what people said. Every quote checked.']];
+      this.nodes = [];
+      this.cols = steps.map(([t, p], i) => {
+        const node = h('i', { class: 'st-node' + (i === 4 ? ' people' : '') });
+        this.nodes.push(node);
+        return h('div', { class: 'st-step rv' }, h('h3', { class: 'st-h2' + (i === 4 ? ' st-people-word' : '') }, t), node, h('p', { class: 'st-p' }, p));
+      });
+      this.head = h('h2', { class: 'st-h2 st-how-h rv' }, 'Local news rarely has time to ask the people a story is about. Legwork does the asking.');
+      this.key = h('p', { class: 'st-small rv' }, 'Gray is everything before anyone answers. Blue is real people’s answers.');
+      return h('section', { class: 'st-scene st-how' }, this.head, h('div', { class: 'st-steps' }, this.cols), this.key);
+    },
+    beat(b, live) { reveal([this.head].concat(this.cols, [this.key]), 140, live ? 100 : 0); },
+    form() { return []; },
+    after() {
+      const ns = this.nodes.map(center);
+      Field.stream({ x0: -20, x1: Field.W + 20, y: ns[0].y, nodes: ns.map(n => n.x), spread: clamp(Field.H * .05, 24, 60), blueAt: 3, n: Math.min(1100, Field.N - 300) });
+    },
+    log: () => []
+  };
+
   S.reads = {
     name: 'Reads', beats: 2,
     build() {
-      const src = A.sources || [], outlets = new Set(src.map(s => (s.domain || '').replace(/^www\./, ''))).size;
+      const src = A.sources || [], outlets = outletCount();
       this.count = h('span', { class: 'st-count' }, '0');
       this.items = src.map(s => h('li', { 'data-id': s.id || '' }, h('span', { class: 'st-mono' }, (s.domain || '').replace(/^www\./, '')), h('span', null, s.title || s.url)));
       this.feed = h('ul', { class: 'st-feed' }, this.items);
@@ -473,6 +600,7 @@
           this.parts[2].classList.add('st-gone');
           fill(this.verdict, this.say());
           this.verdict.classList.add('on');
+          runCounts(this.verdict, live);
           if (live) { const c = center(this.chart.el); Field.pulse(c.x, c.y, 6); }
         }
       },
@@ -497,7 +625,7 @@
   S.ask.say = function () {
     const g = (A.gaps || [])[0] || {}, et = g.expected_top || {}, ht = g.heard_top || {};
     const etIdx = this.list.findIndex(o => o[0] === et.code), heardEt = etIdx >= 0 ? this.counts[etIdx] : 0;
-    return [h('p', { class: 'st-display' }, 'Off by ' + Math.round(g.gap || 0) + ' points.'),
+    return [counted('st-display', Math.round(g.gap || 0), n => 'Off by ' + n + ' points.'),
       h('p', { class: 'st-p' }, 'It guessed ' + (et.pct || 0) + '% would say “' + (et.option || '') + '”. ' + heardEt + ' of ' + this.rows.length + ' did. Most common: “' + (ht.option || '') + '”.')];
   };
   S.ask.log = b => b === 0 ? events(['wave_1']).slice(0, 4) : b === 1 ? events(['wave_1']).slice(4) : events(['surprise'], 2);
@@ -508,7 +636,8 @@
   }, 'Round two: it called the same ten back', 'The answer options were written from their own words in round one.');
   S.digs.say = function () {
     const n = this.counts[this.win] || 0;
-    return [h('p', { class: 'st-display' }, n + ' of ' + this.rows.length + '.'),
+    const of = this.rows.length;
+    return [counted('st-display', n, k => k + ' of ' + of + '.'),
       h('p', { class: 'st-p' }, 'picked “' + ((this.list[this.win] || [])[1] || '') + '”')];
   };
   S.digs.log = b => b === 0 ? events(['wave_2']).slice(0, 4) : events(['wave_2']).slice(4);
@@ -549,37 +678,69 @@
     const room = A.room || {}, q = room.questionnaire && room.questionnaire.questions[0];
     return q || null;
   }
+  function roomUrl() {
+    const u = (A.room || {}).public_url;
+    return u && /^https:\/\/flashpointopinions\.com\//.test(u) ? u : null;
+  }
+  /* The crisp QR fades in over the dots once they have landed, so a phone can read it. */
+  function paintQR(sc, live) {
+    if (!sc.url || sc.qr.firstChild || !window.QR) return;
+    const holder = new DOMParser().parseFromString(window.QR.svg(sc.url), 'image/svg+xml').documentElement;
+    if (holder && holder.nodeName === 'svg') sc.qr.append(document.importNode(holder, true));
+    later(live ? 2300 : 0, () => sc.qr.classList.add('crisp'));
+  }
+  function qrDots(el, url) {
+    if (!url || !window.QR) return [];
+    const m = window.QR.encode(url), r = box(el), pad = r.width * .07, cell = (r.width - pad * 2) / m.size;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, out = [];
+    for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.dark[y][x]) {
+      const px = r.left + pad + (x + .5) * cell, py = r.top + pad + (y + .5) * cell;
+      out.push({ x: px, y: py, c: 'ink', s: cell * .92, d: Math.hypot(px - cx, py - cy) * 1.6 + rand() * 120, k: .07 });
+    }
+    return out;
+  }
+  /* Thirty seconds on the clock for the room. It only counts down: filing is still the presenter's button. */
+  function countdown(el, secs, done) {
+    const ep = epoch, end = performance.now() + secs * 1000;
+    (function tick() {
+      if (ep !== epoch) return;
+      const s = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      el.textContent = s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : 'Time.';
+      el.classList.toggle('low', s <= 5);
+      if (s) setTimeout(tick, 250); else if (done) done();
+    })();
+  }
+  const fileLabel = () => busy ? 'Reading the room…' : A.filed ? 'Read the room again and refile' : 'File the story';
+  function fileButton() {
+    return h('button', { class: 'st-btn', type: 'button', 'data-file': '', disabled: busy || !roomUrl(), onclick: fileStory }, fileLabel());
+  }
+  function costLine() {
+    return A.rehearsal ? 'Rehearsal: room answers are simulated, nothing is paid.'
+      : 'One paid Flashpoint read, about $0.50. Spent on real people so far: ' + money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room) + '.';
+  }
 
+  /* Last call: the QR one more time, and the button that files in the background while the demo goes on. */
   S.room = {
-    name: 'The room', beats: 1,
+    name: 'Last call', beats: 1,
     build() {
-      const room = A.room || {}, q = roomQ(), url = room.public_url && /^https:\/\/flashpointopinions\.com\//.test(room.public_url) ? room.public_url : null;
-      this.url = url;
-      this.qr = h('div', { class: 'st-qr slot' });
-      this.parts = [h('h2', { class: 'st-display rv' }, 'Your turn.'),
-        h('p', { class: 'st-h3 rv' }, url ? 'You’re the last round of reporting. Three questions, about 40 seconds, anonymous.' : 'The room survey isn’t published yet.'),
-        url && q ? h('div', { class: 'rv' }, h('p', { class: 'st-small' }, 'The question it most wants answered'), h('p', { class: 'st-p' }, q.text)) : null,
-        url ? h('p', { class: 'st-url rv' }, url.replace('https://', '')) : h('a', { class: 'st-btn rv', href: '/legwork/' + ID }, 'Open the assignment to publish it')].filter(Boolean);
-      return h('section', { class: 'st-scene' }, h('div', { class: 'st-room' }, h('div', { class: 'st-room-text' }, this.parts), url ? this.qr : null));
+      const q = roomQ();
+      this.url = roomUrl();
+      this.qr = h('div', { class: 'st-qr st-qr-sm slot' });
+      this.err = h('p', { class: 'st-p st-error', hidden: true });
+      this.timer = h('p', { class: 'st-timer rv', 'aria-live': 'off' }, '0:30');
+      this.parts = (this.url ? [h('h2', { class: 'st-display rv' }, 'Last call.'), this.timer,
+        h('p', { class: 'st-h3 rv' }, 'Answer now and you’re in the story. Filing reads every answer this room has sent.'),
+        q ? h('div', { class: 'rv' }, h('p', { class: 'st-small' }, 'The question it most wants answered'), h('p', { class: 'st-p' }, q.text)) : null,
+        h('div', { class: 'st-actions rv' }, fileButton()), this.err, h('p', { class: 'st-small rv' }, costLine())]
+        : [h('h2', { class: 'st-display rv' }, 'The room.'), h('p', { class: 'st-h3 rv' }, 'The room survey isn’t published yet.'),
+          h('a', { class: 'st-btn rv', href: '/legwork/' + ID }, 'Open the assignment to publish it')]).filter(Boolean);
+      return h('section', { class: 'st-scene' }, h('div', { class: 'st-room' }, h('div', { class: 'st-room-text' }, this.parts), this.url ? this.qr : null));
     },
     beat(b, live) {
-      reveal(this.parts, 220, live ? 100 : 0);
-      if (!this.url) return;
-      const mark = window.QR ? window.QR.svg(this.url) : '';
-      const holder = new DOMParser().parseFromString(mark, 'image/svg+xml').documentElement;
-      if (holder && holder.nodeName === 'svg') this.qr.append(document.importNode(holder, true));
-      later(live ? 2300 : 0, () => this.qr.classList.add('crisp'));
+      reveal(this.parts, 200, live ? 100 : 0); paintQR(this, live);
+      if (live && this.url) countdown(this.timer, 30, () => { const c = center(this.qr); Field.ring(c.x, c.y, 10); });
     },
-    form() {
-      if (!this.url || !window.QR) return [];
-      const m = window.QR.encode(this.url), r = box(this.qr), pad = r.width * .07, cell = (r.width - pad * 2) / m.size;
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, out = [];
-      for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.dark[y][x]) {
-        const px = r.left + pad + (x + .5) * cell, py = r.top + pad + (y + .5) * cell;
-        out.push({ x: px, y: py, c: 'ink', s: cell * .92, d: Math.hypot(px - cx, py - cy) * 1.6 + rand() * 120, k: .07 });
-      }
-      return out;
-    },
+    form() { return qrDots(this.qr, this.url); },
     log: () => events(['room'], 3)
   };
 
@@ -611,28 +772,27 @@
       const f = A.filed;
       if (b === 0) {
         this.right.classList.add('rv');
-        const room = A.room || {};
-        const spent = money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room);
-        this.btn = h('button', { class: 'st-btn', type: 'button', onclick: fileStory }, f ? 'Read the room again and refile' : 'File the story');
         fill(this.left, [
-          h('h2', { class: 'st-display rv' }, f ? 'Filed.' : 'File it.'),
-          h('p', { class: 'st-h3 rv' }, f ? 'Filed at ' + time(f.written_at) + ' from ' + f.n_real + ' answers in the room.' : 'Legwork reads every answer from the room, checks them against the pre-test and rewrites the story.'),
+          h('h2', { class: 'st-display rv' }, busy ? 'Reading the room.' : f ? 'Filed.' : 'File it.'),
+          h('p', { class: 'st-h3 rv' }, busy ? 'Legwork is reading every answer from this room, checking them against the pre-test and rewriting the story. About a minute.'
+            : f ? 'Filed at ' + time(f.written_at) + ' from ' + f.n_real + ' answers in the room.' : 'Legwork reads every answer from the room, checks them against the pre-test and rewrites the story.'),
           this.err = h('p', { class: 'st-p st-error', hidden: true }),
-          h('div', { class: 'st-actions rv' }, this.btn, f ? h('button', { class: 'st-btn st-btn-quiet', type: 'button', onclick: () => go(cur.si, 1) }, 'Show the story') : null),
-          h('p', { class: 'st-small rv' }, A.rehearsal ? 'Rehearsal: room answers are simulated, nothing is paid.' : 'One paid Flashpoint read, about $0.50. Spent on real people so far: ' + spent + '.')]);
+          h('div', { class: 'st-actions rv' }, fileButton(), f && !busy ? h('button', { class: 'st-btn st-btn-quiet', type: 'button', onclick: () => go(cur.si, 1) }, 'Show the story') : null),
+          h('p', { class: 'st-small rv' }, costLine())]);
         reveal($$('.rv', this.left), 160, live ? 100 : 0);
-        if (!room.public_url) { this.btn.disabled = true; this.showErr('Publish the room survey first, on the assignment page.'); }
+        if (!roomUrl()) this.showErr('Publish the room survey first, on the assignment page.');
       } else if (b === 1) {
         if (!f || !this.C) { fill(this.left, h('h2', { class: 'st-h2' }, 'Not filed yet.'), h('p', { class: 'st-p' }, 'Go back one step and file the story.')); return; }
         this.right.classList.add('on');
         const n = this.C.realPicks.length;
         fill(this.left,
           h('p', { class: 'st-small rv' }, 'What changed when real people answered'),
-          h('h2', { class: 'st-display rv' }, f.n_real + (A.rehearsal ? ' answers.' : ' real answers.')),
+          counted('st-display rv', Number(f.n_real) || 0, k => k + (A.rehearsal ? ' answers.' : ' real answers.'), 'h2'),
           h('p', { class: 'st-p rv' }, sentences(f.what_changed, 2)),
           this.C.nNot ? h('p', { class: 'st-small rv' }, this.C.nNot + ' who said they aren’t students here are counted apart.') : null,
           h('p', { class: 'st-small rv' }, (this.C.cmp.text || '')));
         reveal($$('.rv', this.left), 200, live ? 400 : 0);
+        later(live ? 400 : 0, () => runCounts(this.left, live, 1500));
         const shown = this.chart.cols.map(() => 0);
         this.chart.cols.forEach(c => { c.num.className = 'people'; c.num.textContent = '0'; c.sub.textContent = 'of ' + n; });
         this.C.realPicks.forEach((bi, i) => later(live ? 900 + i * 140 : 0, () => { shown[bi]++; this.chart.cols[bi].num.textContent = String(shown[bi]); }));
@@ -661,6 +821,12 @@
       });
       return out;
     },
+    /* While filing runs, the dots circle where the answers will land. */
+    after(b) {
+      if (b !== 0 || !busy) return;
+      const chartEl = this.right.querySelector('.st-chart'), c = chartEl ? center(chartEl) : { x: Field.W * .72, y: Field.H * .48 };
+      Field.spin(c.x, c.y, Math.min(innerWidth, innerHeight) * .16, 900);
+    },
     showErr(msg) { if (this.err) { this.err.textContent = msg; this.err.hidden = false; } },
     log: b => b === 0 ? events(['room', 'filed'], 3) : events(['filed'], 2)
   };
@@ -681,7 +847,21 @@
     log: () => []
   };
 
-  const ORDER = ['title', 'reads', 'pick', 'guess', 'ask', 'digs', 'draft', 'room', 'file', 'next'];
+  /* The QR comes first so the room answers during the demo; the last call comes before the draft so filing runs while it plays. */
+  let ORDER = ['title', 'scan', 'how', 'reads', 'pick', 'guess', 'ask', 'digs', 'room', 'draft', 'file', 'next'];
+
+  /* A status chip in the top bar: filing runs in the background and never takes the screen away. */
+  const chipEl = h('button', { class: 'st-chip', type: 'button', hidden: true, onclick: () => { const i = ORDER.indexOf('file'); if (i >= 0) go(i, A.filed && !busy ? 1 : 0); } });
+  $('#mode').after(chipEl);
+  function chip(text, state) { chipEl.hidden = !text; chipEl.textContent = text || ''; chipEl.className = 'st-chip' + (state ? ' ' + state : ''); }
+  function syncFile() {
+    $$('[data-file]').forEach(b => { b.disabled = busy || !roomUrl(); b.textContent = fileLabel(); });
+    rail();
+  }
+  function fileErr(msg) {
+    const sc = S[ORDER[cur.si]];
+    if (sc && sc.err && mounted.si === cur.si) { sc.err.textContent = msg; sc.err.hidden = false; } else chip(msg, 'err');
+  }
 
   /* ---------------- filing, live ---------------- */
   async function api(path, body) {
@@ -701,21 +881,24 @@
   }
   async function fileStory() {
     if (busy) return;
-    const sc = S.file, room = A.room || {};
-    if (!room.public_url) return sc.showErr('Publish the room survey first, on the assignment page.');
+    if (!roomUrl()) return fileErr('Publish the room survey first, on the assignment page.');
     if (!A.rehearsal) {
       const ok = await approve('One paid Flashpoint read of the room survey, about $0.50, then Legwork rewrites the story from the real answers. Spent on real people so far: ' +
         money((A.spent || {}).room) + ' of ' + money((A.limits || {}).room) + '.');
       if (!ok) return;
     }
+    const fi = ORDER.indexOf('file'), onFile = () => cur.si === fi;
     busy = true;
     const before = A.filed && A.filed.written_at, seen = (A.events || []).length;
-    sc.btn.disabled = true; sc.btn.textContent = 'Reading the room…';
-    const c = center(sc.right.querySelector('.st-chart') || sc.left);
-    Field.spin(c.x, c.y, Math.min(innerWidth, innerHeight) * .16, 900);
+    chip('Reading the room…', 'busy'); syncFile();
+    if (onFile()) go(fi, 0, true);
     try {
       await api('/api/legwork/' + ID + '/room', { approve: true, step: 'file', params: {} });
-    } catch (e) { busy = false; sc.btn.disabled = false; sc.btn.textContent = 'File the story'; Field.set([]); return sc.showErr(e.message); }
+    } catch (e) {
+      busy = false; chip(''); syncFile();
+      if (onFile()) go(fi, 0, true);
+      return fileErr(e.message);
+    }
     let shown = seen;
     for (let i = 0; i < 400; i++) {
       await sleep(1300);
@@ -727,13 +910,15 @@
       break;
     }
     busy = false;
+    mode();
     if (A.filed && A.filed.written_at !== before) {
-      const cs = ORDER.indexOf('file');
-      mounted.si = -1;            // rebuild the scene with the new answers
-      go(cs, 1);
+      chip('Filed from ' + A.filed.n_real + (A.rehearsal ? ' simulated answers' : ' real answers'), 'done');
+      syncFile();
+      if (onFile()) { mounted.si = -1; go(fi, 1); }   // rebuild the scene with the new answers
     } else {
-      sc.btn.disabled = false; sc.btn.textContent = 'File the story'; Field.set([]);
-      sc.showErr(A.error || 'The story was not filed. Check the assignment page.');
+      chip('Not filed', 'err'); syncFile();
+      if (onFile()) go(fi, 0, true);
+      fileErr(A.error || 'The story was not filed. Check the assignment page.');
     }
   }
 
@@ -747,6 +932,7 @@
     el.classList.add('enter');
     stageEl.append(el);
     requestAnimationFrame(() => el.classList.remove('enter'));
+    if (old) Field.pulse(innerWidth / 2, innerHeight / 2, 3.5);
     mounted.si = si; mounted.el = el;
   }
   async function go(si, bi, quiet) {
@@ -766,6 +952,7 @@
     await twoFrames();
     if (cur.si !== si || cur.bi !== bi) return;
     Field.set(sc.form(bi), { keepColor: si >= ORDER.indexOf('file') && !!A.filed });
+    if (sc.after) sc.after(bi);
     later(1500, () => Field.retarget(sc.form(bi)));
   }
   function next() {
@@ -780,7 +967,7 @@
   }
   function rail() {
     railEl.replaceChildren(...ORDER.map((k, i) => h('button', {
-      type: 'button', class: (i < cur.si ? 'seen' : '') + (i === cur.si ? ' cur' : '') + (k === 'file' && A.filed ? ' live' : ''),
+      type: 'button', class: (i < cur.si ? 'seen' : '') + (i === cur.si ? ' cur' : '') + (k === 'file' && A.filed ? ' live' : '') + (k === 'file' && busy ? ' busy' : ''),
       'aria-current': i === cur.si ? 'step' : null, onclick: () => go(i, 0)
     }, h('i'), h('span', null, S[k].name))));
   }
@@ -818,13 +1005,41 @@
     else return;
     if (!touched) { touched = true; $('#keys').classList.add('gone'); }
   });
+  /* Click empty space: a ring goes out through the dots. Press and hold: the loose dots gather; let go and they burst. */
+  let press = null, holdT = 0;
+  const interactive = t => t && t.closest && t.closest('button, a, input, dialog, .st-person');
+  addEventListener('pointerdown', e => {
+    if (e.button !== 0 || interactive(e.target)) return;
+    press = { x: e.clientX, y: e.clientY, t: performance.now() };
+    holdT = setTimeout(() => { if (press) Field.gather(press.x, press.y); }, 200);
+  });
+  function unpress(e, burst) {
+    clearTimeout(holdT);
+    if (!press) return;
+    const held = performance.now() - press.t > 200;
+    if (held) Field.release(e.clientX, e.clientY); else if (burst) Field.ring(e.clientX, e.clientY, 7);
+    press = null;
+  }
+  addEventListener('pointerup', e => unpress(e, true));
+  addEventListener('pointercancel', e => unpress(e, false));
+  stageEl.addEventListener('pointerover', e => {
+    const el = e.target.closest && e.target.closest('.st-display, .st-h2');
+    if (!el || el.children.length || el.hasAttribute('aria-label') || el.dataset.cool || !el.textContent.trim()) return;
+    el.dataset.cool = '1';
+    setTimeout(() => { delete el.dataset.cool; }, 1600);
+    scramble(el, el.textContent, 480);
+  });
   let swipeX = null;
   addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive: true });
   addEventListener('touchend', e => { if (swipeX == null) return; const dx = e.changedTouches[0].clientX - swipeX; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)(); swipeX = null; });
   let rt = 0;
   addEventListener('resize', () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { Field.size(); const sc = S[ORDER[cur.si]]; if (sc && mounted.si === cur.si) Field.retarget(sc.form(cur.bi)); }, 160);
+    rt = setTimeout(() => {
+      Field.size();
+      const sc = S[ORDER[cur.si]];
+      if (sc && mounted.si === cur.si) { Field.retarget(sc.form(cur.bi)); if (sc.after) sc.after(cur.bi); }
+    }, 160);
   });
 
   /* ---------------- start ---------------- */
@@ -842,6 +1057,7 @@
     }
     document.title = 'Legwork — ' + ((A.pick && A.pick.candidates && A.pick.candidates[A.pick.chosen || 0] || {}).headline || 'on assignment');
     mode();
+    if (!roomUrl()) ORDER = ORDER.filter(k => k !== 'scan');
     if (A.filed) Field.tint(Math.min(.5, ((A.room || {}).rows || []).length / (((A.room || {}).rows || []).length + 10)));
     try { await document.fonts.load('600 80px Geist'); } catch (e) { /* fall back to the system face */ }
     const m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0B">
+<title>Legwork — you’re the last round of reporting</title>
+<meta name="description" content="An AI reporter guessed what students think. Three anonymous questions tell it whether it was right.">
+<link rel="icon" href="/assets/residual.svg">
+<link rel="stylesheet" href="/scan.css">
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<main class="sc">
+  <div class="sc-word" id="word" role="img" aria-label="Legwork"></div>
+  <h1 class="sc-h1 rv">You’re the last round of reporting.</h1>
+  <p class="sc-p rv" id="story">Legwork is an AI reporter. It is working a local story, and it needs to hear from real students.</p>
+  <section class="sc-guess rv" aria-labelledby="guess">
+    <p class="sc-p sc-ink" id="guess"></p>
+    <div class="sc-people" id="people"></div>
+    <p class="sc-small" id="note">Gray dots are simulated students. They only test the questions. The story is filed from real answers.</p>
+  </section>
+  <div class="sc-act rv">
+    <a class="sc-btn" id="go" href="#" aria-disabled="true">Add your answer</a>
+    <p class="sc-small" id="foot">Three questions, under a minute, no names. The survey runs on Flashpoint.</p>
+  </div>
+</main>
+<script type="application/json" id="data"></script>
+<script src="/scan.js"></script>
+</body>
+</html>

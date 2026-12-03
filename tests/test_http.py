@@ -30,3 +30,7 @@ class HttpTests(unittest.TestCase):
   page=self.get('/legwork/abc123/stage');self.assertIn(b'/stage.js',page);self.assertIn(b'/stage.css',page);self.assertNotIn(b'<script>',page)
   self.assertIn(b'Legwork',self.get('/legwork/abc123'))
   self.assertIn(b'Field',self.get('/stage.js'));self.assertIn(b'.st-scene',self.get('/stage.css'))
+
+ def test_legwork_scan(self):
+  page=self.get('/legwork/abc123/scan');self.assertIn(b'/scan.js',page);self.assertIn(b'/scan.css',page);self.assertNotIn(b'<script>',page)
+  self.assertIn(b'flashpointopinions',self.get('/scan.js'));self.assertIn(b'.sc-btn',self.get('/scan.css'))

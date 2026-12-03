@@ -17,7 +17,7 @@ import legwork
 
 ROOT = Path(__file__).parent
 STATIC_FILES = ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css',
-                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js','/qr.js','/legwork.js','/legwork.css','/stage.js','/stage.css')
+                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js','/qr.js','/legwork.js','/legwork.css','/stage.js','/stage.css','/scan.js','/scan.css')
 
 def wallet_headroom():
     """Local spending cap and what is left under it (no secrets)."""
@@ -56,6 +56,8 @@ def legwork_get(handler,path):
     parts=[p for p in path.split('/') if p]
     if len(parts)==3 and parts[0]=='legwork' and parts[2]=='stage':
         handler.reply((ROOT/'static/stage.html').read_bytes(),kind='text/html');return True
+    if len(parts)==3 and parts[0]=='legwork' and parts[2]=='scan':
+        handler.reply((ROOT/'static/scan.html').read_bytes(),kind='text/html');return True
     if path=='/' or (parts and parts[0]=='legwork' and len(parts)<=3):
         handler.reply((ROOT/'static/legwork.html').read_bytes(),kind='text/html');return True
     if path=='/api/legwork':

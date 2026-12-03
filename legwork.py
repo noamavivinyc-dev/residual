@@ -578,7 +578,7 @@ def run(store, aid):
         if 'sources' not in a:
             save(store, a, 'Reading this month\'s local news', 'scan')
             a['sources'] = scan()
-            save(store, a, f"Read {len(a['sources'])} news items from {len({s['domain'] for s in a['sources']})} outlets")
+            save(store, a, f"Read {len(a['sources'])} news items from {len({s['domain'].removeprefix('www.') for s in a['sources']})} outlets")
         if 'pick' not in a:
             save(store, a, 'Looking for a story that never heard from students', 'pick')
             a['pick'] = pick_story(a)
