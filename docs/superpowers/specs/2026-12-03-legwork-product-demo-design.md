@@ -60,3 +60,19 @@ stops at step 6 with the File button off.
 - Rewrite `static/stage.html|js|css` in place, so routes, the hosted copy and tests keep working.
 - Keep from the old stage: `api`, the approve dialog, `fileStory` polling, `roomUrl`/`qrUrl`, `QR.svg`, `VIEW`, `latest()`.
 - Update `docs/PITCH-SCRIPT.md` via `pitch/script.py`, slide notes, `LEGWORK.md`, and rebuild and redeploy the site.
+
+## Change, later on Dec 3: the chat, in Ezra AI's frame
+
+Noam: "for the demo use ui that looks like my ezra ai ui it works very well." That reverses the anti-goal above, so the
+demo is now a chat. It uses Ezra AI's frame and tokens: a light 248px sidebar with the assignment and spend meters, a
+centered 800px conversation, and a rounded composer with a dark send arrow.
+
+- Each step is a message already typed into the composer. Send runs it. Chips under the message say what it costs and
+  whether the answers are simulated.
+- Each reply opens with Legwork's work log, a collapsible box like Ezra's model thinking. It shows the run's real
+  timestamps. Then comes the prose answer and the step's card: the pick and sources, the locked guess, the simulated
+  survey, the follow-up, the story as a document, and the QR code.
+- The newest message you sent scrolls to the top, as in any chat. On the room step, the conversation scrolls until the
+  whole QR card is visible.
+- Filing stays live, and the send arrow turns blue for it. It still asks first, streams the server's log and then
+  rewrites the story. The hosted `/demo` copy stops at the room step with send off.

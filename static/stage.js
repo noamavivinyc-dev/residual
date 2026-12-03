@@ -1,12 +1,15 @@
-/* Legwork: the demo is the product.
-   One app screen. Left: the assignment and Legwork's work, one step per click. Right: what that step produced,
-   ending in the story. Steps 1–5 replay the real run with its real timestamps and costs. Filing from the room's
-   answers is live and paid, and only ever happens from its button, after approval. */
+/* Legwork: the demo is the product, as a chat in Ezra AI's frame.
+   Each step is a message already typed into the composer; Send runs it. Legwork replies with its work log (the run's
+   own times) and what that step produced, ending in the story. Steps 1–5 replay the real run with its real timestamps
+   and costs. Filing from the room's answers is live and paid, and only ever happens from Send, after approval. */
 (function () {
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const deskEl = $('#desk'), canvasEl = $('#canvas'), metersEl = $('#meters'), crumbEl = $('#crumb');
+  const mainEl = $('#main'), scrollEl = $('#scroll'), welcomeEl = $('#welcome'), msgsEl = $('#messages');
+  const formEl = $('#composer'), promptEl = $('#prompt'), sendEl = $('#send'), chipsEl = $('#chips'), hintEl = $('#hint');
+  const footEl = $('#foot'), actEl = $('#activity'), metersEl = $('#meters'), listEl = $('#list');
+  const titleEl = $('#title'), statusEl = $('#status'), dotEl = $('#dot');
   /* A hosted, view-only copy carries its assignment in the page. There is no server behind it, so nothing can be filed. */
   const DATA = (($('#data') || {}).textContent || '').trim(), VIEW = !!DATA;
   let ID = location.pathname.split('/').filter(Boolean)[1] || null;   // at / the demo opens the newest assignment
@@ -31,6 +34,15 @@
     for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
     return el;
   }
+  const SVG = 'http://www.w3.org/2000/svg';
+  function icon(name, cls) {
+    const s = document.createElementNS(SVG, 'svg'), u = document.createElementNS(SVG, 'use');
+    s.setAttribute('aria-hidden', 'true');
+    if (cls) s.setAttribute('class', cls);
+    u.setAttribute('href', '#i-' + name);
+    s.append(u);
+    return s;
+  }
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,8 +50,15 @@
   const reveal = (els, gap, start) => els.forEach((el, i) => el && later((start || 0) + i * gap, () => el.classList.add('on')));
   const money = v => '$' + (Number(v) || 0).toFixed(2);
   const clock = (iso, secs) => iso ? new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', second: secs ? '2-digit' : undefined }) : '';
-  const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' }) + ', ' + clock(iso) : '';
-  const lower = s => String(s || '').trim().replace(/^./, c => c.toLowerCase()).replace(/\.$/, '');
+  const dayOnly = iso => iso ? new Date(iso).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' }) : '';
+  const day = iso => iso ? dayOnly(iso) + ', ' + clock(iso) : '';
+  function span(a, b) {
+    const x = clock(a), y = clock(b || a);
+    if (!x) return '';
+    if (x === y) return x;
+    return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + '–' + y;
+  }
+  const lower = s => String(s || '').trim().replace(/^./, c => c.toLowerCase()).replace(/[.…]+$/, '');
   const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const elapsed = () => mmss(Math.floor((performance.now() - busyAt) / 1000));
   function excerpt(t, max) {
@@ -80,6 +99,7 @@
   const audience = () => String(A.audience || 'the people it affects').replace(/\s*\(.*\)\s*$/, '');
   const brief = () => 'Cover ' + String(A.beat || 'this town').replace(/\.$/, '') + '. Find the local story that never asked '
     + audience() + ', then go ask them.';
+  const planned = () => ((A.expect || {}).questions || []).length;
 
   /* The run's own log, as it was written, minus tool-call noise. Repeats keep their latest time. */
   const NOISE = /^Calling Flashpoint|^Biggest surprise|^Rewriting the draft|^Read \d+ news items|^Comparing what it heard/;
@@ -89,7 +109,7 @@
       if (stages.indexOf(e.stage) < 0 || NOISE.test(e.message || '') || (keep && !keep.test(e.message || ''))) return;
       seen.delete(e.message); seen.set(e.message, e);
     });
-    return Array.from(seen.values());
+    return Array.from(seen.values()).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   }
   const lastAt = (stages, keep) => { const l = log(stages, keep); return l.length ? l[l.length - 1].at : null; };
   const costIn = e => { const m = /\$(\d+(?:\.\d+)?) reserved/.exec(e.message || ''); return m ? Number(m[1]) : 0; };
@@ -120,110 +140,108 @@
     return roomUrl() && s && /^https:\/\/[a-z0-9-]+\.vercel\.app\/scan$/.test(s) ? s : roomUrl();
   }
 
-  /* ---------------- the actions: each is one click ---------------- */
+  /* ---------------- the steps: each is one message you send ---------------- */
   const ROOM_KEEP = /Room survey built|Room survey is live/;
   const FILE_KEEP = /have answered|Rewriting the story|Filed with/;
   const ACTIONS = [
-    { key: 'send', verb: 'Send', stages: ['scan', 'pick'],
-      did: () => 'Read the news and picked a story',
-      sum: () => 'Read ' + (A.sources || []).length + ' local stories from ' + outlets() + ' outlets. Picked “' + story().headline + '.”' },
-    { key: 'lock', verb: 'Lock guess', stages: ['expect'],
-      title: () => 'Lock a guess first',
-      body: () => 'Before anyone answers, Legwork writes down what ' + audience() + ' will say. The story will show where it was wrong.',
-      cost: () => 'Free',
-      did: () => 'Locked its guess',
-      sum: () => { const t = gap().expected_top || {}; return 'Guessed ' + t.pct + '% would say “' + lower(t.option) + '.”'; } },
-    { key: 'survey', verb: 'Send survey', stages: ['wave_1', 'surprise'],
-      title: () => 'Test the questions on ' + studentsN() + ' simulated students',
-      body: () => 'A Flashpoint panel of fictional students answers its questions first. Simulated answers only sharpen the questions.',
+    { key: 'send', stages: ['scan', 'pick'],
+      ask: () => brief(),
+      chips: () => [['Budget ' + money((A.limits || {}).report || 5)], ['Asks through Flashpoint']],
+      answer: () => ['I read ' + (A.sources || []).length + ' local stories from ' + outlets() + ' outlets, all published this month. '
+        + 'The one that never asked ' + audience() + ': ', h('b', null, story().headline || ''), '.'],
+      view: live => vNews(live) },
+    { key: 'lock', stages: ['expect'],
+      ask: () => 'Before you ask anyone, write down what you expect ' + audience() + ' to say, and lock it.',
+      chips: () => [['Free']],
+      answer: () => 'Locked, before anyone answered. I plan ' + planned() + ' questions, and every guess gets graded against what people actually say.',
+      view: live => vGuess(live) },
+    { key: 'survey', stages: ['wave_1', 'surprise'],
+      ask: () => 'Test your questions on ' + studentsN() + ' simulated students first.',
+      chips: () => [[money(costOf(['wave_1'])) + ' on Flashpoint'], ['Simulated', 'sim']],
       cost: () => money(costOf(['wave_1'])) + ' on Flashpoint',
-      did: () => 'Heard from ' + studentsN() + ' simulated students',
-      sum: () => { const g = gap(), t = g.expected_top || {}; return ((g.counts || {})[t.code] || 0) + ' of ' + g.n + ' said “' + lower(t.option) + '.” Off by ' + Math.round(g.gap) + ' points.'; } },
-    { key: 'follow', verb: 'Send follow-up', stages: ['wave_2'],
-      title: () => 'Call the same ' + studentsN() + ' back',
-      body: () => 'Ask why, about the biggest surprise. Same panel, one follow-up.',
+      answer: () => studentsN() + ' simulated students answered through Flashpoint. They only test the questions, and my guess was off by '
+        + Math.round(gap().gap) + ' points.',
+      view: live => vSurvey(live) },
+    { key: 'follow', stages: ['wave_2'],
+      ask: () => 'Call the same ' + studentsN() + ' back and ask them why.',
+      chips: () => [[money(costOf(['wave_2'])) + ' on Flashpoint'], ['Simulated', 'sim']],
       cost: () => money(costOf(['wave_2'])) + ' on Flashpoint',
-      did: () => 'Asked them why',
-      sum: () => { const f = follow(); return f.top ? f.top.k + ' of ' + f.n + ': ' + lower(f.top.text) + '.' : ''; } },
-    { key: 'write', verb: 'Write draft', stages: ['draft'],
-      title: () => 'Write the story',
-      body: () => 'From the news and the answers only. A quote has to match a stored answer word for word, or it is dropped.',
-      cost: () => 'No Flashpoint cost',
-      did: () => 'Wrote the draft',
-      sum: () => 'It says up front that its answers so far are simulated.' },
-    { key: 'room', verb: 'Ask the room', stages: ['room'], keep: ROOM_KEEP,
-      title: () => 'Ask real people',
-      body: () => 'Put the room survey on screen: three questions, anonymous, about 40 seconds.',
-      cost: () => 'Published earlier for ' + money(roomBuildCost()),
-      did: () => 'Opened the room survey',
-      sum: () => roomUrl() ? 'Scan the code on screen to answer.' : 'The room survey is not published yet.' },
-    { key: 'file', verb: 'File from real answers', stages: ['room', 'filed'], keep: FILE_KEEP,
-      title: () => 'File from real answers',
-      body: () => VIEW ? 'This is a view-only copy. At the pitch, this reads the room’s answers and rewrites the story from them.'
-        : 'Reads every answer the room has sent, then rewrites the story from them. Needs at least 3.',
-      cost: () => A.rehearsal ? 'Rehearsal: nothing is paid' : 'One paid read, about $0.50',
-      did: () => 'Filed from ' + A.filed.n_real + ' ' + realWord(A.filed.n_real),
-      at: () => A.filed && A.filed.written_at,
-      sum: () => A.rehearsal ? 'The story now leads with what the (simulated) room said.' : 'The story now leads with what real people said.' }
+      answer: () => { const f = follow(); return f.top ? 'I called the same ' + f.n + ' back. ' + f.top.k + ' of ' + f.n + ' gave one reason: ' + lower(f.top.text) + '.' : 'I called the same ' + f.n + ' back to ask why.'; },
+      view: live => vFollow(live) },
+    { key: 'write', stages: ['draft'],
+      ask: () => 'Write the draft.',
+      chips: () => [['No Flashpoint cost']],
+      answer: () => 'Here’s the draft, from the news and the simulated answers only. It says so up front, and every quote matches a stored answer word for word.',
+      view: live => vPaper(A.draft, 'draft', { type: live }) },
+    { key: 'room', stages: ['room'], keep: ROOM_KEEP,
+      ask: () => 'Ask the room.',
+      chips: () => [['Survey published for ' + money(roomBuildCost())]],
+      cost: () => 'Survey published for ' + money(roomBuildCost()),
+      answer: () => roomUrl() ? 'Your turn. Simulated students only tested the questions. The story gets filed from real people, and that’s you.'
+        : 'The room survey is not published yet.',
+      view: live => roomCard(live) },
+    { key: 'file', stages: ['room', 'filed'], keep: FILE_KEEP, at: () => A.filed && A.filed.written_at,
+      ask: () => 'File the story from this room’s answers.',
+      chips: () => [[A.rehearsal ? 'Rehearsal: nothing is paid' : 'One paid read, about $0.50', 'real'], ['Needs 3 or more answers']],
+      cost: () => A.rehearsal ? 'Rehearsal: nothing paid' : 'One paid Flashpoint read',
+      answer: () => { const n = A.filed.n_real; return A.rehearsal ? 'Filed from ' + n + ' simulated room answers, as a rehearsal. Highlighted is what changed.'
+        : 'Filed from ' + n + ' real answers in this room. Highlighted is what changed when you answered, and the blue quotes are yours.'; },
+      view: live => vPaper(A.filed, 'filed', { marks: live }) }
   ];
-  const LAST = ACTIONS.length - 1;   // the File action
+  const LAST = ACTIONS.length - 1;   // the File step
 
-  /* ---------------- the desk: assignment, route, next action ---------------- */
-  function composer() {
-    const sent = done > 0;
-    return h('section', { class: 'cmp' + (sent ? ' sent' : '') },
-      h('header', null, h('span', null, sent ? 'Assignment' : 'New assignment'), sent ? h('time', null, 'Sent ' + day(A.created_at)) : null),
-      h('p', { class: 'cmp-text' }, brief()),
-      h('div', { class: 'cmp-foot' },
-        h('span', { class: 'chip' }, 'Budget ' + money((A.limits || {}).report || 5)),
-        h('span', { class: 'chip' }, 'Asks through Flashpoint'),
-        sent ? null : h('button', { class: 'lw-btn lw-go', type: 'button', onclick: () => act(0) }, 'Send')));
-  }
+  /* ---------------- the conversation ---------------- */
   // A rehearsal's room is simulated, but the server's wording says "real": the log says what it was.
   const said_ = m => A.rehearsal ? String(m || '').replace(/\breal (people|respondents|answers)\b/gi, 'simulated $1') : m;
-  const logLine = e => h('li', null, h('time', null, clock(e.at, true)), h('span', null, excerpt(said_(e.message), 120)));
-  function entry(i, latest, live) {
-    const a = ACTIONS[i], items = latest ? log(a.stages, a.keep).slice(-7).map(logLine) : [];
-    const sum = h('p', { class: 'step-sum' }, a.sum());
-    const el = h('section', { class: 'step done' + (latest ? ' latest' : '') },
-      h('i', { class: 'step-dot', 'aria-hidden': 'true' }),
-      h('header', null, h('h3', null, a.did()), h('time', null, clock(a.at ? a.at() : lastAt(a.stages, a.keep)))),
-      items.length ? h('ol', { class: 'log' }, items) : null, sum);
-    if (live) { reveal(items, 240, 150); later(250 + items.length * 240, () => sum.classList.add('on')); }
-    else { items.forEach(x => x.classList.add('on')); sum.classList.add('on'); }
-    el.ms = live ? 450 + items.length * 240 : 0;
+  const logLine = e => h('li', null, h('time', null, clock(e.at, true)), h('span', null, excerpt(said_(e.message), 140)));
+  const label = () => h('div', { class: 'message-label' }, icon('lw', 'assistant-mark brand-mark'), 'Legwork');
+  const userMsg = (text, live) => h('div', { class: 'message user' + (live ? ' live' : '') }, h('div', { class: 'message-content' }, text));
+
+  /* The work log: Legwork's own steps for this message, with the time each happened. */
+  function workLog(i, live) {
+    const a = ACTIONS[i], lines = log(a.stages, a.keep), items = lines.slice(-8).map(logLine);
+    const when = span(lines.length && lines[0].at, lines.length && lines[lines.length - 1].at);
+    const dot = h('span', { class: 'reasoning-dot' + (live ? ' live' : '') }), title = h('b', null, live ? 'Working…' : 'Work log');
+    const note = i === LAST ? (A.rehearsal ? 'Rehearsal: the room’s answers were simulated. Nothing was paid.' : 'Read live from the room’s answers.')
+      : 'Replayed from the run on ' + dayOnly(A.created_at) + ', at the time each step happened.';
+    const d = h('details', { class: 'reasoning', open: live || null },
+      h('summary', null, dot, title, h('span', null, lines.length + (lines.length === 1 ? ' step' : ' steps') + (when ? ', ' + when : '')), icon('chevron', 'reasoning-chevron')),
+      h('div', { class: 'reasoning-content' }, h('p', { class: 'reasoning-note' }, note), h('ol', { class: 'log' }, items)));
+    d.parts = { dot, title, items };
+    return d;
+  }
+  function assistantMsg(i, live) {
+    const a = ACTIONS[i], wl = workLog(i, live);
+    const ans = h('p', { class: 'answer' }, a.answer());
+    const at = a.at ? a.at() : lastAt(a.stages, a.keep);
+    const acts = h('div', { class: 'message-actions' }, at ? h('span', null, icon('check'), 'Done ' + clock(at)) : null, a.cost ? h('span', null, a.cost()) : null);
+    const body = h('div', { class: 'message-body' }, ans);
+    const el = h('div', { class: 'message assistant' }, label(), wl, body, acts);
+    if (!live) { wl.parts.items.forEach(x => x.classList.add('on')); body.append(a.view(false)); return el; }
+    // Live: the log streams in, folds away, then the result arrives.
+    ans.classList.add('rv'); acts.classList.add('rv');
+    const t = 300 + wl.parts.items.length * 320 + 400;
+    reveal(wl.parts.items, 320, 300);
+    later(t, () => {
+      wl.parts.dot.classList.remove('live'); wl.parts.title.textContent = 'Work log'; wl.open = false;
+      ans.classList.add('on');
+      body.append(a.view(true));   // the result runs its own timing from here
+      later(500, () => acts.classList.add('on'));
+    });
     return el;
   }
-  function card(i, wait) {
-    const a = ACTIONS[i], file = a.key === 'file';
-    const btn = h('button', { class: 'lw-btn lw-go' + (file ? ' lw-btn-people' : ''), type: 'button',
-      disabled: file && (VIEW || !roomUrl()), onclick: () => act(i) }, a.verb);
-    const el = h('section', { class: 'step next' + (wait ? ' wait' : '') },
-      h('i', { class: 'step-dot', 'aria-hidden': 'true' }),
-      h('div', { class: 'next-card' }, h('h3', null, a.title()), h('p', null, a.body()),
-        file && lastErr ? h('p', { class: 'next-err' }, 'Not filed. ' + lastErr) : null,
-        h('div', { class: 'next-foot' }, h('span', { class: 'cost' }, a.cost()), btn)));
-    if (wait) later(wait, () => el.classList.remove('wait'));
-    return el;
-  }
-  function endCard() {
-    const f = A.filed || {};
-    return h('section', { class: 'step next end' },
-      h('i', { class: 'step-dot', 'aria-hidden': 'true' }),
-      h('div', { class: 'next-card' }, h('h3', null, 'What it asks next'), h('p', null, f.next_question || ''),
-        lastErr ? h('p', { class: 'next-err' }, 'Not refiled. ' + lastErr) : null,
-        h('div', { class: 'next-foot' },
-          h('button', { class: 'lw-btn lw-btn-quiet', type: 'button', onclick: () => go(0, false) }, 'Start over'),
-          VIEW ? null : h('button', { class: 'lw-btn lw-btn-quiet', type: 'button', onclick: fileStory }, 'Refile from the latest answers'))));
-  }
-  function filing() {
+  /* Filing, while it runs: the server's own log, live. */
+  function busyMsg() {
     filingList = h('ol', { class: 'log' });
-    filingTime = h('time', null, elapsed());
-    const el = h('section', { class: 'step running' }, h('i', { class: 'step-dot', 'aria-hidden': 'true' }),
-      h('header', null, h('h3', null, A.rehearsal ? 'Filing from simulated room answers' : 'Filing from real answers'), filingTime), filingList,
-      h('p', { class: 'step-sum on' }, 'Running on the server. You can keep talking; the story rewrites itself when it’s done.'));
+    filingTime = h('span', null, elapsed());
+    readingEl = h('span', null, 'Reading the room’s answers… ' + elapsed());
+    const d = h('details', { class: 'reasoning', open: true },
+      h('summary', null, h('span', { class: 'reasoning-dot live' }), h('b', null, 'Working…'), filingTime, icon('chevron', 'reasoning-chevron')),
+      h('div', { class: 'reasoning-content' }, h('p', { class: 'reasoning-note' }, A.rehearsal ? 'Rehearsal: the room’s answers are simulated. Nothing is paid.'
+        : 'Live: one paid read of the room’s answers, then a rewrite. Usually 20 to 40 seconds.'), filingList));
     syncFilingLog();
-    return el;
+    return h('div', { class: 'message assistant' }, label(), d, h('p', { class: 'answer' }, readingEl),
+      h('div', { class: 'dots', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')));
   }
   function syncFilingLog() {
     if (!filingList) return;
@@ -231,29 +249,32 @@
     while (filingList.children.length < fresh.length) {
       const li = logLine(fresh[filingList.children.length]);
       filingList.append(li);
-      requestAnimationFrame(() => requestAnimationFrame(() => li.classList.add('on')));
+      setTimeout(() => li.classList.add('on'), 30);
     }
   }
-  function renderDesk(liveIdx) {
-    const route = h('div', { class: 'route' });
-    let wait = 0;
-    for (let i = 0; i < done; i++) { const e = entry(i, i === done - 1, i === liveIdx); route.append(e); wait = e.ms; }
-    if (busy) route.append(filing());
-    else if (done > 0 && done <= LAST) route.append(card(done, wait));
-    else if (done > LAST) route.append(endCard());
-    const hint = h('p', { class: 'desk-hint' }, h('kbd', null, '→'), ' next step ', h('kbd', null, '←'), ' back ', h('kbd', null, 'F'), ' full screen',
-      VIEW ? '. View-only copy.' : '. Filing is only ever the button.');
-    fill(deskEl, composer(), done > 0 || busy ? route : null, hint);
-    requestAnimationFrame(() => { deskEl.scrollTop = deskEl.scrollHeight; });
+  function renderMessages(liveIdx) {
+    const empty = done === 0 && !busy;
+    mainEl.classList.toggle('is-empty', empty);
+    welcomeEl.hidden = !empty;
+    const out = [];
+    let anchor = null;
+    for (let i = 0; i < done; i++) {
+      anchor = userMsg(ACTIONS[i].ask(), i === liveIdx);
+      out.push(anchor, assistantMsg(i, i === liveIdx));
+    }
+    if (busy) {
+      anchor = userMsg(done > LAST ? 'File it again from the latest answers.' : ACTIONS[LAST].ask(), true);
+      out.push(anchor, busyMsg());
+    }
+    fill(msgsEl, out);
+    // Keep the newest message you sent at the top, like any chat: the reply below it gets room to grow into.
+    const last = out[out.length - 1];
+    if (last && anchor) last.style.minHeight = Math.max(0, scrollEl.clientHeight - anchor.offsetHeight - 130) + 'px';
+    const top = anchor ? Math.max(0, anchor.offsetTop - 18) : 0;
+    scrollEl.scrollTo({ top, behavior: (liveIdx >= 0 || busy) && !reduce ? 'smooth' : 'auto' });
   }
 
-  /* ---------------- the canvas: what each step produced ---------------- */
-  function vHero() {
-    return h('section', { class: 'v-hero' },
-      h('h1', { class: 'hero-h' }, 'An AI reporter that goes and asks.'),
-      h('p', { class: 'hero-p' }, 'Give it a place. It reads the local news, finds the story that never asked the people it affects, asks them, and files.'),
-      h('div', { class: 'ghost', 'aria-hidden': 'true' }, h('b'), h('i'), h('i'), h('i'), h('i'), h('i'), h('span', null, 'Your story appears here')));
-  }
+  /* ---------------- results: what each step produced ---------------- */
   function vNews(live) {
     const p = A.pick || {}, cands = p.candidates || [], ci = p.chosen || 0, st = cands[ci] || {};
     const mine = new Set(st.source_ids || []), cand = new Set(cands.flatMap(c => c.source_ids || []));
@@ -262,22 +283,19 @@
     const grid = h('div', { class: 'tiles' }, tiles);
     const others = cands.filter((_, i) => i !== ci).map(c => h('li', null, h('s', null, c.headline)));
     const pick = h('article', { class: 'pick' },
-      h('p', { class: 'pick-tag' }, 'Picked, out of ' + cands.length + ' candidates'),
+      h('p', { class: 'pick-tag' }, icon('pin'), 'Picked, out of ' + cands.length + ' candidates'),
       h('h3', null, st.headline || ''),
       h('p', { class: 'pick-what' }, sentences(st.what_happened).slice(0, 2).join('').trim()),
       st.missing_voice ? h('p', { class: 'pick-miss' }, h('b', null, 'Missing from the coverage. '), st.missing_voice) : null,
       others.length ? h('ul', { class: 'pick-others' }, others) : null);
-    const el = h('section', { class: 'v-news' },
-      h('header', { class: 'v-head' }, h('h2', { class: 'v-h2' }, 'Read ' + tiles.length + ' local stories from ' + outlets() + ' outlets'),
-        h('p', { class: 'v-sub' }, 'Published this month, cited and linked. Facts in the story come only from these.')),
-      h('div', { class: 'news-grid' }, grid, pick));
+    const el = h('div', { class: 'v-news' }, pick,
+      h('p', { class: 'srcs-head' }, 'What it read. Facts in the story come only from these.'), grid);
     if (live) {
-      const t = 150 + tiles.length * 45;
-      reveal(tiles, 45, 150);
-      later(t + 350, () => grid.classList.add('judged'));
-      later(t + 900, () => pick.classList.add('on'));
-      later(t + 1700, () => pick.classList.add('crossed'));
-    } else { tiles.forEach(x => x.classList.add('on')); grid.classList.add('judged'); pick.classList.add('on', 'crossed'); }
+      later(60, () => pick.classList.add('on'));
+      later(1100, () => pick.classList.add('crossed'));
+      reveal(tiles, 40, 700);
+      later(1000 + tiles.length * 40, () => grid.classList.add('judged'));
+    } else { pick.classList.add('on', 'crossed'); tiles.forEach(x => x.classList.add('on')); grid.classList.add('judged'); }
     return el;
   }
   function bar(cls, pct) { const i = h('i'); return { el: h('span', { class: 'bar ' + cls }, i), i, pct: clamp(Number(pct) || 0, 0, 100) }; }
@@ -291,13 +309,11 @@
       return h('div', { class: 'opt' + (code === top ? ' top' : '') }, h('span', { class: 'opt-t' }, text), b.el, h('span', { class: 'pct' }, Math.round(b.pct) + '%'));
     });
     const sha = String(A.expect_sha256 || '').slice(0, 12);
-    const seal = h('div', { class: 'seal' }, h('i', { class: 'lock', 'aria-hidden': 'true' }),
+    const seal = h('div', { class: 'seal' }, icon('lock'),
       h('div', null, h('b', null, 'Locked at ' + clock((A.expect || {}).written_at, true)), h('span', null, sha ? 'SHA-256 ' + sha + '…' : 'Before anyone answered')));
-    const el = h('section', { class: 'v-guess' },
-      h('header', { class: 'v-head' }, h('p', { class: 'v-sub' }, 'Before asking anyone, it writes down what they will say.'), h('h2', { class: 'v-h2' }, q.text || g.text || '')),
-      h('div', { class: 'opts' }, rows),
-      h('div', { class: 'guess-foot' }, seal, h('p', { class: 'v-sub' }, 'It plans ' + ((A.expect || {}).questions || []).length + ' questions, and every guess gets graded against the answers.')));
-    if (live) { later(250, () => grow(bars)); later(1500, () => seal.classList.add('on')); } else { grow(bars); seal.classList.add('on'); }
+    const el = h('div', { class: 'card v-guess' }, h('h3', { class: 'card-title' }, q.text || g.text || ''), h('div', { class: 'opts' }, rows),
+      h('p', { class: 'legend' }, h('span', { class: 'lg-guess' }, 'What it expects')), seal);
+    if (live) { later(200, () => grow(bars)); later(1300, () => seal.classList.add('on')); } else { grow(bars); seal.classList.add('on'); }
     return el;
   }
   function vSurvey(live) {
@@ -306,7 +322,7 @@
     const textOf = code => (list.find(o => o[0] === code) || [])[1] || 'No answer';
     const studs = w.rows.map((r, i) => {
       const c = said(r, g.label);
-      return h('li', { class: 'stu' + (c === String(t.code) ? ' same' : ' diff') }, h('span', { class: 'stu-n' }, 'Simulated student ' + (i + 1)), h('span', { class: 'stu-a' }, textOf(c)));
+      return h('li', { class: 'stu' + (c === String(t.code) ? ' same' : '') }, h('span', { class: 'stu-n' }, 'Simulated student ' + (i + 1)), h('span', { class: 'stu-a' }, textOf(c)));
     });
     const bars = [];
     const rows = list.map(([code, text]) => {
@@ -317,16 +333,14 @@
     const struck = h('span', { class: 'struck' }, t.pct + '%');
     const punch = h('p', { class: 'punch' }, 'It guessed ', struck, ' would say “' + lower(t.option) + '.” ', h('b', null, k + ' in ' + n), ' did.');
     const off = h('p', { class: 'off' }, 'Off by ' + Math.round(g.gap) + ' points');
-    const el = h('section', { class: 'v-survey' },
-      h('header', { class: 'v-head' }, h('p', { class: 'v-sub' }, n + ' simulated students answered through Flashpoint.')),
-      h('ol', { class: 'studs' }, studs), h('div', { class: 'verdict' }, punch, off),
-      h('div', { class: 'opts' }, rows, h('p', { class: 'legend' }, h('span', { class: 'lg-guess' }, 'Its guess'), h('span', { class: 'lg-heard' }, 'What they said'))));
+    const el = h('div', { class: 'card v-survey' }, h('ol', { class: 'studs' }, studs), h('div', { class: 'verdict' }, punch, off),
+      h('div', { class: 'opts' }, rows, h('p', { class: 'legend' }, h('span', { class: 'lg-guess' }, 'Its guess'), h('span', { class: 'lg-heard' }, 'What simulated students said'))));
     if (live) {
-      reveal(studs, 80, 100);
-      later(1000, () => punch.classList.add('on'));
-      later(1200, () => grow(bars));
-      later(1900, () => struck.classList.add('on'));
-      later(2400, () => off.classList.add('on'));
+      reveal(studs, 70, 80);
+      later(900, () => punch.classList.add('on'));
+      later(1100, () => grow(bars));
+      later(1800, () => struck.classList.add('on'));
+      later(2300, () => off.classList.add('on'));
     } else { studs.forEach(x => x.classList.add('on')); punch.classList.add('on'); grow(bars); struck.classList.add('on'); off.classList.add('on'); }
     return el;
   }
@@ -337,14 +351,12 @@
       return h('div', { class: 'opt' + (it === f.top ? ' top' : '') }, h('span', { class: 'opt-t' }, it.text), b.el, h('span', { class: 'pct' }, it.k + ' of ' + f.n));
     });
     const quote = f.quote ? h('figure', { class: 'say' }, h('blockquote', null, '“' + excerpt(f.quote, 240) + '”'), h('figcaption', null, 'A simulated student, on the follow-up')) : null;
-    const el = h('section', { class: 'v-follow' },
-      h('header', { class: 'v-head' }, h('p', { class: 'v-sub' }, 'It called the same ' + f.n + ' back to ask why.'), h('h2', { class: 'v-h2' }, f.q.text || '')),
-      h('div', { class: 'opts' }, rows), quote);
-    if (live) { later(250, () => grow(bars)); if (quote) later(1300, () => quote.classList.add('on')); } else { grow(bars); if (quote) quote.classList.add('on'); }
+    const el = h('div', { class: 'card v-follow' }, h('h3', { class: 'card-title' }, f.q.text || ''), h('div', { class: 'opts' }, rows), quote);
+    if (live) { later(200, () => grow(bars)); if (quote) later(1200, () => quote.classList.add('on')); } else { grow(bars); if (quote) quote.classList.add('on'); }
     return el;
   }
 
-  /* The story, on paper. Filed stories highlight what real people put there. */
+  /* The story, as a document. Filed stories highlight what real people put there. */
   const REAL_LINE = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|half|most|all) of (the )?\d+\b|\breal (people|respondents|responses|answers)\b/i;
   function copy(text, filed) {
     if (!filed) return [text];
@@ -354,7 +366,7 @@
     const id = String(q.response_id || '').replace(/^rehearsal-/, '').slice(0, 8);
     return h('figure', { class: 'pull' + (real ? ' real' : '') }, h('blockquote', null, '“' + excerpt(q.text, 260) + '”'),
       h('figcaption', null, h('span', null, real ? (A.rehearsal ? 'A simulated room answer (rehearsal)' : 'A real person in this room') : 'A simulated student, from the pre-test'),
-        h('span', { class: 'check' }, h('i', { 'aria-hidden': 'true' }), 'Matches answer ' + id + ' word for word')));
+        h('span', { class: 'check' }, icon('check'), 'Matches answer ' + id + ' word for word')));
   }
   function compareChart() {
     const c = ((A.room || {}).comparison || [])[0];
@@ -367,34 +379,14 @@
     });
     grow(bars);
     return h('section', { class: 'cmpc' }, h('h4', null, c.text),
-      h('p', { class: 'legend' }, h('span', { class: 'lg-sim' }, 'Simulated students'), h('span', { class: 'lg-real' }, (A.rehearsal ? 'Simulated room' : 'Real people') + ', ' + c.real.n + ' answered')), rows);
-  }
-  function roomPanel(live) {
-    const url = qrUrl(), qr = h('div', { class: 'room-qr' });
-    if (url && window.QR) {
-      const svg = new DOMParser().parseFromString(window.QR.svg(url), 'image/svg+xml').documentElement;
-      if (svg && svg.nodeName === 'svg') qr.append(document.importNode(svg, true));
-    }
-    const timer = h('b', null, '0:00');
-    const el = h('aside', { class: 'room' }, h('h3', null, 'Your turn'),
-      url ? qr : h('p', { class: 'room-p' }, 'The room survey is not published yet.'),
-      h('p', { class: 'room-p' }, 'Scan to answer. Three questions, about 40 seconds, no names.'),
-      url ? h('p', { class: 'room-url' }, url.replace(/^https:\/\//, '')) : null,
-      h('p', { class: 'room-open' }, h('i', { 'aria-hidden': 'true' }), 'Open for ', timer));
-    const ep = epoch, t0 = roomOpenedAt || (roomOpenedAt = performance.now());
-    (function tick() { if (ep !== epoch) return; timer.textContent = mmss(Math.floor((performance.now() - t0) / 1000)); setTimeout(tick, 500); })();
-    if (live) later(80, () => el.classList.add('on')); else el.classList.add('on');
-    return el;
+      h('p', { class: 'legend' }, h('span', { class: 'lg-sim' }, 'Simulated students'), h('span', { class: 'lg-real' }, (A.rehearsal ? 'Simulated room' : 'Real people') + ', ' + c.real.n + ' answered')),
+      h('div', { class: 'opts' }, rows));
   }
   function vPaper(s, kind, o) {
     s = s || {};
     const filed = kind === 'filed', n = filed ? s.n_real : studentsN();
-    const statusText = o.reading ? 'Reading the room’s answers… ' + elapsed()
-      : filed ? 'Filed from ' + n + ' ' + realWord(n) + ' in this room'
-        : 'Draft, written from ' + n + ' simulated students. No real person has answered yet.';
-    const statusSpan = h('span', null, statusText);
-    readingEl = o.reading ? statusSpan : null;
-    const status = h('p', { class: 'sheet-status' + (filed ? ' real' : '') + (o.reading ? ' reading' : '') }, h('i', { 'aria-hidden': 'true' }), statusSpan);
+    const stat = h('p', { class: 'doc-status' }, icon(filed ? 'people' : 'doc'),
+      filed ? 'Filed from ' + n + ' ' + realWord(n) + ' in this room' : 'Draft, written from ' + n + ' simulated students. No real person has answered yet.');
     const head = h('h1', null, o.type ? '' : (s.headline || ''));
     const quotes = (s.quotes || []).slice(0, 2).map(q => pull(q, filed));
     const paras = [s.lede].concat(s.body || []).filter(Boolean)
@@ -402,7 +394,7 @@
     const body = [];
     paras.forEach((p, i) => { body.push(p); if (i === 1 && quotes[0]) body.push(quotes[0]); if (i === 3 && quotes[1]) body.push(quotes[1]); });
     if (paras.length < 2) body.push(...quotes);
-    const changed = filed && s.what_changed ? h('aside', { class: 'changed' }, h('b', null, 'What changed when real people answered'), h('p', null, s.what_changed)) : null;
+    const changed = filed && s.what_changed ? h('aside', { class: 'changed' }, h('b', null, A.rehearsal ? 'What changed after the room answered' : 'What changed when real people answered'), h('p', null, s.what_changed)) : null;
     const evh = (s.expected_vs_heard || []).length ? h('section', { class: 'evh' }, h('h4', null, 'What it expected, and what it heard'),
       h('dl', null, s.expected_vs_heard.map(p => [h('dt', null, p.expected), h('dd', null, p.heard)]))) : null;
     const ids = new Set(story().source_ids || []);
@@ -412,48 +404,91 @@
       srcs.length ? h('p', { class: 'srcs' }, 'Sources: ', srcs.map((x, i) => [i ? ', ' : '', h('a', { href: x.url, target: '_blank', rel: 'noopener' }, domain(x))])) : null].filter(Boolean);
     const after = [h('p', { class: 'dek' }, s.dek || ''),
       h('p', { class: 'byline' }, h('span', null, 'By Legwork, an AI reporter'), h('time', null, day(s.written_at))), changed].concat(body, rest).filter(Boolean);
-    const sheet = h('article', { class: 'sheet' + (filed ? ' filed' : '') }, status,
-      h('div', { class: 'sheet-body' }, h('p', { class: 'kicker' }, place()), head, after));
-    const el = h('section', { class: 'v-paper' + (o.room ? ' with-room' : '') }, sheet, o.room ? roomPanel(o.roomLive) : null);
+    const doc = h('article', { class: 'doc' + (filed ? ' filed' : '') }, stat,
+      h('div', { class: 'doc-body' }, h('p', { class: 'kicker' }, place()), head, after));
     if (o.type) {
       after.forEach(x => x.classList.add('rv'));
       typewrite(head, s.headline || '', 48);
       reveal(after, 160, Math.min(2600, (s.headline || '').length * 21) + 150);
     }
-    if (filed && o.marks) {
-      sheet.classList.add('arrive');
-      [...sheet.querySelectorAll('mark.mk')].forEach((m, i) => later(700 + i * 260, () => m.classList.add('on')));
-    } else if (filed) sheet.querySelectorAll('mark.mk').forEach(m => m.classList.add('on'));
+    const marks = [...doc.querySelectorAll('mark.mk')];
+    if (filed && o.marks) marks.forEach((m, i) => later(700 + i * 260, () => m.classList.add('on')));
+    else marks.forEach(m => m.classList.add('on'));
+    return doc;
+  }
+  function roomCard(live) {
+    const url = qrUrl(), qr = h('div', { class: 'room-qr' });
+    if (url && window.QR) {
+      const svg = new DOMParser().parseFromString(window.QR.svg(url), 'image/svg+xml').documentElement;
+      if (svg && svg.nodeName === 'svg') qr.append(document.importNode(svg, true));
+    }
+    const timer = h('b', null, '0:00');
+    const el = h('div', { class: 'room' }, url ? qr : null,
+      h('div', null, h('h3', null, 'Your turn'),
+        h('p', { class: 'room-p' }, url ? 'Scan to answer. Three questions, about 40 seconds, no names.' : 'The room survey is not published yet.'),
+        url ? h('p', { class: 'room-url' }, url.replace(/^https:\/\//, '')) : null,
+        h('p', { class: 'room-open' }, h('i', { 'aria-hidden': 'true' }), 'Open for ', timer)));
+    const ep = epoch, t0 = roomOpenedAt || (roomOpenedAt = performance.now());
+    (function tick() { if (ep !== epoch) return; timer.textContent = mmss(Math.floor((performance.now() - t0) / 1000)); setTimeout(tick, 500); })();
+    // The QR is the call to action: while it's the latest reply, scroll until the whole card shows above the composer.
+    const show = () => {
+      if (done !== LAST || busy || !el.isConnected) return;
+      const top = el.offsetTop + el.offsetHeight + 16 - scrollEl.clientHeight;
+      if (top > scrollEl.scrollTop) scrollEl.scrollTo({ top, behavior: live && !reduce ? 'smooth' : 'auto' });
+    };
+    if (live) later(80, () => { el.classList.add('on'); show(); }); else { el.classList.add('on'); later(0, show); }
     return el;
   }
-  function renderCanvas(live) {
-    let v;
-    if (done === 0) v = vHero();
-    else if (done === 1) v = vNews(live);
-    else if (done === 2) v = vGuess(live);
-    else if (done === 3) v = vSurvey(live);
-    else if (done === 4) v = vFollow(live);
-    else if (busy) v = done > LAST && A.filed ? vPaper(A.filed, 'filed', { room: true, reading: true }) : vPaper(A.draft, 'draft', { room: true, reading: true });
-    else if (done > LAST && A.filed) v = vPaper(A.filed, 'filed', { marks: live });
-    else v = vPaper(A.draft, 'draft', { type: live && done === 5, room: done >= 6, roomLive: live && done === 6 });
-    v.classList.add('v');
-    if (live && !reduce) { v.classList.add('enter'); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('enter'))); }
-    fill(canvasEl, v);
-    canvasEl.scrollTop = 0;
+
+  /* ---------------- the composer: the next step, already typed ---------------- */
+  function fit() { promptEl.style.height = 'auto'; promptEl.style.height = Math.min(180, promptEl.scrollHeight) + 'px'; }
+  function renderComposer() {
+    fill(chipsEl);
+    sendEl.classList.remove('people');
+    formEl.classList.remove('ready');
+    if (busy) {
+      promptEl.value = ''; promptEl.placeholder = 'Legwork is filing. The story rewrites itself when it’s done.';
+      sendEl.disabled = true; hintEl.textContent = '';
+    } else if (done <= LAST) {
+      const a = ACTIONS[done], file = done === LAST, off = file && (VIEW || !roomUrl());
+      promptEl.value = a.ask(); promptEl.placeholder = '';
+      fill(chipsEl, a.chips().map(([t, c]) => h('span', { class: 'chip' + (c ? ' ' + c : '') }, t)));
+      sendEl.disabled = off;
+      sendEl.classList.toggle('people', file);
+      sendEl.setAttribute('aria-label', file ? 'Send: file from real answers' : 'Send');
+      formEl.classList.toggle('ready', !off);
+      hintEl.textContent = file ? (VIEW ? 'View-only copy: filing happens live at the pitch' : off ? 'Publish the room survey first' : 'Send asks before it pays') : 'Enter to send';
+    } else {
+      promptEl.value = ''; promptEl.placeholder = 'Filed. Start a new assignment, or refile once more people answer.';
+      sendEl.disabled = true; hintEl.textContent = '';
+      fill(chipsEl, h('button', { class: 'text-button', type: 'button', onclick: () => go(0, false) }, 'Start over'),
+        VIEW ? null : h('button', { class: 'text-button', type: 'button', onclick: fileStory }, 'Refile from the latest answers'));
+    }
+    actEl.textContent = lastErr ? 'Not filed. ' + lastErr : '';
+    actEl.className = 'activity' + (lastErr ? ' err' : '');
+    const run = 'the run on ' + dayOnly(A.created_at);
+    footEl.textContent = VIEW && done >= LAST ? 'View-only copy' : done === 0 ? 'Steps 1–5 replay ' + run + '. Filing is live.'
+      : done < LAST ? 'Replaying ' + run : done === LAST ? 'Filing is live and paid. It asks first.' : '';
+    fit();
   }
 
-  /* ---------------- budget meters ---------------- */
-  function meter(label, v, cap) {
+  /* ---------------- sidebar and top bar ---------------- */
+  function meter(name, v, cap) {
     const i = h('i');
     i.style.width = clamp(v / (cap || 1) * 100, 0, 100) + '%';
-    return h('div', { class: 'meter' }, h('span', null, label), h('b', null, money(v), h('small', null, ' of ' + money(cap))), h('span', { class: 'meter-bar' }, i));
+    return h('div', { class: 'meter' }, h('span', null, name), h('b', null, money(v), h('small', null, ' / ' + money(cap))), h('span', { class: 'meter-bar' }, i));
   }
-  function meters() {
+  function renderChrome() {
     const L = A.limits || {}, S = A.spent || {};
     const rep = done >= 4 ? (S.report != null ? Number(S.report) : costOf(['wave_1', 'wave_2'])) : done >= 3 ? costOf(['wave_1']) : 0;
     const room = done >= 6 ? (S.room != null ? Number(S.room) : roomBuildCost()) : 0;
     fill(metersEl, meter('Reporting', rep, L.report || 5), meter('Room survey', room, L.room || 3));
-    crumbEl.textContent = done ? place() : 'New assignment';
+    fill(listEl, h('div', { class: 'chat-item active' }, icon('pin'), h('span', null, done ? place() : 'New assignment')));
+    titleEl.textContent = done ? place() : 'Legwork';
+    const st = busy ? 'Filing, live' : done === 0 ? 'Ready' : done < 6 ? 'Replaying the ' + dayOnly(A.created_at) + ' run'
+      : done === 6 ? 'Room survey is live' : 'Filed at ' + clock(A.filed && A.filed.written_at);
+    statusEl.textContent = st + (VIEW ? ', view-only copy' : '');
+    dotEl.classList.toggle('live', busy || done === 6);
   }
 
   /* ---------------- moving through it ---------------- */
@@ -461,24 +496,25 @@
     n = clamp(n, 0, A.filed ? LAST + 1 : LAST);
     epoch++;
     if (n < 6) roomOpenedAt = 0;
+    if (live) lastErr = '';
     done = n;
-    renderDesk(live ? n - 1 : -1);
-    renderCanvas(live);
-    meters();
+    renderMessages(live ? n - 1 : -1);
+    renderComposer();
+    renderChrome();
     history.replaceState(null, '', '#' + n);
+    if (live && done < LAST) sendEl.focus({ preventScroll: true });
   }
   function act(i) {
     if (busy || i !== done) return;
     if (i === LAST) return fileStory();
-    lastErr = '';
     go(i + 1, true);
   }
   function forward() {
     if (busy) return;
     if (done < LAST) act(done);
-    else if (done === LAST && A.filed) go(LAST + 1, true);   // show the filed story; filing itself is only the button
+    else if (done === LAST && A.filed) go(LAST + 1, true);   // show the filed story; filing itself is only ever Send
   }
-  function rerender() { epoch++; renderDesk(-1); renderCanvas(false); meters(); }
+  function rerender() { epoch++; renderMessages(-1); renderComposer(); renderChrome(); }
 
   /* ---------------- filing, live ---------------- */
   async function api(path, body) {
@@ -531,18 +567,22 @@
     else fail(A.error || 'The story was not filed. Open the assignment page to see why.');
   }
 
-  /* ---------------- keys ---------------- */
+  /* ---------------- keys and buttons ---------------- */
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+  formEl.addEventListener('submit', e => { e.preventDefault(); if (A && !busy && done <= LAST) act(done); });
+  $('#new').addEventListener('click', () => { if (A && !busy) go(0, false); });
+  $('#full').addEventListener('click', toggleFull);
   addEventListener('keydown', e => {
     if (!A || $('#approve').open || e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key, onControl = e.target.closest && e.target.closest('button, a');
+    const k = e.key, onControl = e.target.closest && e.target.closest('button, a, summary');
     if (k === 'ArrowRight' || k === 'PageDown' || ((k === 'Enter' || k === ' ') && !onControl)) { e.preventDefault(); forward(); }
     else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); if (!busy) go(done - 1, false); }
     else if (k === 'Home') { if (!busy) go(0, false); }
     else if (/^[0-7]$/.test(k)) { if (!busy) go(Number(k), false); }
-    else if (k === 'f' || k === 'F') {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-    }
+    else if (k === 'f' || k === 'F') toggleFull();
   });
 
   /* ---------------- start ---------------- */
@@ -552,9 +592,12 @@
     list.sort((a, b) => (Number(!!a.rehearsal) - Number(!!b.rehearsal)) || String(b.updated).localeCompare(String(a.updated)));
     return list[0] ? list[0].id : null;
   }
-  function halt(title, body, href, label) {
-    fill(canvasEl, h('section', { class: 'v v-hero' }, h('h1', { class: 'hero-h' }, title), h('p', { class: 'hero-p' }, body),
-      href ? h('a', { class: 'lw-btn lw-go', href }, label) : null));
+  function halt(title, body, href, text) {
+    mainEl.classList.remove('is-empty');
+    welcomeEl.hidden = true;
+    sendEl.disabled = true;
+    fill(msgsEl, h('div', { class: 'message assistant' }, label(), h('p', { class: 'answer' }, h('b', null, title + ' '), body),
+      href ? h('a', { class: 'text-button', href }, text) : null));
   }
   async function start() {
     try {

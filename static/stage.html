@@ -3,28 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <title>Legwork</title>
 <meta name="description" content="Legwork, an AI reporter that goes and asks. Give it a place: it finds the story nobody asked people about, asks them, and files.">
 <link rel="icon" href="/assets/residual.svg">
+<link rel="preload" href="/assets/geist-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/stage.css">
 </head>
 <body>
-<div class="lw">
-  <header class="lw-bar">
-    <a class="lw-logo" href="/assignments" aria-label="Legwork: all assignments"><i aria-hidden="true"></i>Legwork</a>
-    <p class="lw-crumbs"><span>Assignments</span><b id="crumb">New assignment</b></p>
-    <div class="lw-meters" id="meters"></div>
-  </header>
-  <aside class="lw-desk" id="desk" aria-label="The assignment and Legwork's work"></aside>
-  <main class="lw-canvas" id="canvas" aria-live="polite"></main>
+<svg class="icon-defs" aria-hidden="true"><defs>
+  <symbol id="i-lw" viewBox="0 0 32 32"><path d="M6 5h7v16h14l-3.5 6H6V5Z" fill="currentColor" stroke="none"/><circle cx="23" cy="10" r="3.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 6.5 0 0 1 13 0v1M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.6A6.5 6.5 0 0 1 21.5 19v1"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+</defs></svg>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Legwork">
+    <a class="brand" href="/assignments" aria-label="Legwork: all assignments"><svg class="brand-mark" aria-hidden="true"><use href="#i-lw"/></svg><span class="brand-name">Legwork <span>AI reporter</span></span></a>
+    <button id="new" class="new-chat" type="button"><svg aria-hidden="true"><use href="#i-plus"/></svg>New assignment</button>
+    <div class="sidebar-label">Assignments <span>1</span></div>
+    <nav id="list" class="chat-list" aria-label="Assignments"></nav>
+    <div class="sidebar-bottom">
+      <div id="meters" class="meters"></div>
+      <div class="local-note"><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Every quote is checked</strong><span>Word for word, against a stored answer</span></div></div>
+    </div>
+  </aside>
+  <main id="main" class="main is-empty">
+    <header class="topbar">
+      <div class="topbar-left"><span id="title">Legwork</span></div>
+      <div class="topbar-right"><span class="model-status"><span id="dot" class="status-dot"></span><span id="status">Ready</span></span><button id="full" class="icon-button" type="button" aria-label="Full screen" title="Full screen (F)"><svg aria-hidden="true"><use href="#i-expand"/></svg></button></div>
+    </header>
+    <div id="scroll" class="scroll-area">
+      <section id="welcome" class="welcome">
+        <svg class="welcome-mark brand-mark" aria-hidden="true"><use href="#i-lw"/></svg>
+        <h1>Where should Legwork report?</h1>
+        <p>An AI reporter that goes and asks. Give it a place: it reads the local news, finds the story that never asked the people it affects, asks them, and files.</p>
+      </section>
+      <section id="messages" class="messages" aria-label="Conversation" aria-live="polite"></section>
+    </div>
+    <div class="composer-area">
+      <div id="activity" class="activity" role="status"></div>
+      <form id="composer" class="composer">
+        <textarea id="prompt" rows="1" readonly aria-label="Message to Legwork"></textarea>
+        <div class="composer-toolbar"><span id="chips" class="chips"></span><span id="hint" class="composer-shortcut">Enter to send</span><button id="send" class="send-button" type="submit" aria-label="Send"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </form>
+      <div class="composer-footer"><span id="foot"></span><span>Simulated answers are always labeled simulated.</span></div>
+      <div id="how" class="suggestions" aria-label="What Legwork does">
+        <div><svg aria-hidden="true"><use href="#i-news"/></svg><span><strong>Reads the local news</strong><small>Every story this month, cited and linked</small></span></div>
+        <div><svg aria-hidden="true"><use href="#i-lock"/></svg><span><strong>Locks a guess first</strong><small>What it expects people to say, before it asks</small></span></div>
+        <div><svg aria-hidden="true"><use href="#i-people"/></svg><span><strong>Asks the people it affects</strong><small>Simulated students test the questions, real people answer</small></span></div>
+        <div><svg aria-hidden="true"><use href="#i-doc"/></svg><span><strong>Files the story</strong><small>Only from what people said, every quote checked</small></span></div>
+      </div>
+    </div>
+  </main>
 </div>
-<dialog class="lw-approve" id="approve">
+<dialog class="small-dialog" id="approve">
   <form method="dialog">
     <h2>File from real answers?</h2>
     <p id="approve-body"></p>
     <menu>
-      <button value="cancel" class="lw-btn lw-btn-quiet">Cancel</button>
-      <button value="ok" class="lw-btn lw-btn-people" id="approve-ok">Yes, file it</button>
+      <button value="cancel" class="text-button">Cancel</button>
+      <button value="ok" class="primary-button people" id="approve-ok">Yes, file it</button>
     </menu>
   </form>
 </dialog>
