@@ -13,7 +13,7 @@ body {
   background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--font);
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
-#field { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#field { position: fixed; left: 0; top: 0; display: block; pointer-events: none; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
 
 .sc {

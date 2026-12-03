@@ -10,35 +10,47 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const SURVEY = /^https:\/\/flashpointopinions\.com\//;
 
-  /* ---------------- the field ---------------- */
+  /* ---------------- the field ----------------
+     Dots live in page coordinates, so they scroll with the text; the canvas is only as big as the screen. */
   const c = $('#field'), ctx = c.getContext('2d');
   const pal = { ink: '#EDEDEC', text: '#BDBDBA', muted: '#7C7C79', people: '#5B9BFF' };
-  const N = Math.round(clamp(innerWidth * innerHeight / 260, 700, 1500));
   const P = [];
-  let W = 0, H = 0, mx = -1e4, my = -1e4, tx0 = 0, ty0 = 0, rings = [];
+  let W = 0, H = 0, D = 0, dpr = 1, mx = -1e4, my = -1e4, tx0 = 0, ty0 = 0, rings = [];
   function size() {
-    const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
-    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    P.forEach(p => { p.ax = rand() * W; p.ay = rand() * H; });
+    const oldW = W, oldD = D;
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    D = Math.max(document.documentElement.scrollHeight, H);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    if (oldW) P.forEach(p => { p.ax *= W / oldW; p.ay *= D / oldD; });   // stretch the loose dots, don't reshuffle them
   }
-  size();
-  for (let i = 0; i < N; i++) P.push({ x: rand() * W, y: rand() * H, vx: 0, vy: 0, tx: 0, ty: 0, ax: rand() * W, ay: rand() * H,
+  const dot = () => ({ x: rand() * W, y: rand() * D, vx: 0, vy: 0, tx: 0, ty: 0, ax: rand() * W, ay: rand() * D,
     a: 0, ta: .2, s: 1.4, ts: 1 + rand(), c: 'muted', amb: true, ph: rand() * 6.283, k: .012, go: 0, dim: .5 + rand() * .7 });
+  const loose = () => Math.round(clamp(W * D / 300, 500, 1400));
+  function grow(n) { while (P.length < n) P.push(dot()); }
+  size();
+  grow(loose());
   function set(targets) {
+    grow(targets.length + loose());
     const now = performance.now();
     P.forEach((p, i) => {
       const t = targets[i];
-      if (t) { p.amb = false; p.tx = t.x; p.ty = t.y; p.c = t.c || 'ink'; p.ta = t.a == null ? 1 : t.a; p.ts = t.s || 1.6; p.k = t.k || .06; p.go = now + (reduce ? 0 : t.d || 0); if (t.from && !reduce) { p.x = t.from.x; p.y = t.from.y; p.vx = p.vy = 0; } }
-      else if (!p.amb) { p.amb = true; p.ta = .2 * p.dim; p.ts = 1 + rand(); p.k = .012; p.c = 'muted'; }
+      if (t) {
+        p.amb = false; p.tx = t.x; p.ty = t.y; p.c = t.c || 'ink'; p.ta = t.a == null ? 1 : t.a; p.ts = t.s || 1.6; p.k = t.k || .06;
+        p.go = now + (reduce ? 0 : t.d || 0);
+        if (t.from && !reduce) { p.x = t.from.x; p.y = t.from.y; p.vx = p.vy = 0; p.a = 0; }
+      } else if (!p.amb) { p.amb = true; p.ta = .2 * p.dim; p.ts = 1 + rand(); p.k = .012; p.c = 'muted'; }
     });
   }
   function ring(x, y, power) { if (!reduce) rings.push({ x, y, t0: performance.now(), power: power || 6, id: Math.random() }); }
   function tick(now) {
     requestAnimationFrame(tick);
-    ctx.clearRect(0, 0, W, H);
+    const sy = scrollY, top = sy - 8, bottom = sy + H + 8;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, -sy * dpr);
+    ctx.clearRect(0, sy, W, H);
     rings = rings.filter(r => now - r.t0 < 900);
     rings.forEach(r => { r.front = 8 + (now - r.t0) * .9; });
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < P.length; i++) {
       const p = P[i];
       let tx, ty, damp;
       if (p.amb) { tx = p.ax + Math.sin(now * .00021 + p.ph) * 34 + tx0; ty = p.ay + Math.cos(now * .00017 + p.ph * 1.7) * 30 + ty0; damp = .9; }
@@ -52,7 +64,7 @@
         if (Math.abs(rd - r.front) < 12) { p.rk = r.id; const f = r.power * Math.max(0, 1 - r.front / 700); p.vx += rx / rd * f; p.vy += ry / rd * f; }
       }
       p.vx *= damp; p.vy *= damp; p.x += p.vx; p.y += p.vy;
-      if (p.a < .012) continue;
+      if (p.a < .012 || p.y < top || p.y > bottom) continue;
       ctx.globalAlpha = p.a; ctx.fillStyle = pal[p.c] || pal.ink;
       ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
     }
@@ -61,17 +73,23 @@
   }
 
   /* Touch pushes the dots aside; a tap sends a ring through them. Tilting the phone slides the loose dots. */
-  const touch = e => { const t = e.touches ? e.touches[0] : e; if (t) { mx = t.clientX; my = t.clientY; } };
+  const touch = e => { const t = e.touches ? e.touches[0] : e; if (t) { mx = t.clientX + scrollX; my = t.clientY + scrollY; } };
   addEventListener('pointermove', touch, { passive: true });
-  addEventListener('pointerdown', e => { touch(e); if (!e.target.closest('a, button')) ring(e.clientX, e.clientY, 6); }, { passive: true });
+  addEventListener('pointerdown', e => { touch(e); if (!e.target.closest('a, button')) ring(e.clientX + scrollX, e.clientY + scrollY, 6); }, { passive: true });
   addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') mx = my = -1e4; }, { passive: true });
+  addEventListener('pointercancel', () => { mx = my = -1e4; }, { passive: true });
   addEventListener('deviceorientation', e => {
     if (e.gamma == null || reduce) return;
     tx0 = clamp(e.gamma, -30, 30) * 2.2; ty0 = clamp((e.beta || 0) - 40, -30, 30) * 2.2;
   }, { passive: true });
 
   /* ---------------- shapes ---------------- */
-  const box = el => el.getBoundingClientRect();
+  /* Where an element sits on the page once laid out: offsets ignore the slide-in transform, so dots land where the text ends up. */
+  function box(el) {
+    let x = 0, y = 0;
+    for (let n = el; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { left: x, top: y, width: el.offsetWidth, height: el.offsetHeight };
+  }
   function disc(el, n) {
     const r = box(el), cx = r.left + r.width / 2, cy = r.top + r.height / 2, s = Math.min(r.width, r.height) / 2 / Math.sqrt(n) * 1.7, out = [];
     for (let i = 0; i < n; i++) { const rr = s * .56 * Math.sqrt(i + .5), th = i * 2.39996; out.push({ x: cx + Math.cos(th) * rr, y: cy + Math.sin(th) * rr, s: s * .55 }); }
@@ -93,10 +111,11 @@
   let url = null, people = [], you = null, gone = false;
   const PER = 56;
   const STAY = new URLSearchParams(location.search).has('stay');   // for checking the animation without leaving
-  function formation(extra) {
-    const out = [];
-    word($('#word'), 'Legwork').forEach(p => out.push({ x: p.x, y: p.y, s: p.s, c: 'ink', d: (p.x / 172) * 500 }));
-    people.forEach((el, i) => disc(el, PER).forEach(p => out.push({ x: p.x, y: p.y, s: p.s, c: 'text', a: .9, d: 500 + i * 70 })));
+  const near = (p, r) => ({ x: p.x + (rand() - .5) * r, y: p.y + (rand() - .5) * r });
+  function formation(extra, first) {
+    const out = [], w = box($('#word'));
+    word($('#word'), 'Legwork').forEach(p => out.push({ x: p.x, y: p.y, s: p.s, c: 'ink', d: (p.x - w.left) / w.width * 500, from: first && near(p, 40) }));
+    people.forEach((el, i) => disc(el, PER).forEach(p => out.push({ x: p.x, y: p.y, s: p.s, c: 'text', a: .9, d: 400 + i * 70, from: first && near(p, 70) })));
     return out.concat(extra || []);
   }
   function lower(s) { s = String(s || ''); return s ? s[0].toLowerCase() + s.slice(1) : s; }
@@ -120,7 +139,7 @@
     else { btn.removeAttribute('href'); btn.textContent = 'The survey opens during the demo'; }
     if (A && A.rehearsal) $('#foot').textContent = 'Rehearsal: this survey link is simulated.';
     document.querySelectorAll('.rv').forEach((el, i) => setTimeout(() => el.classList.add('on'), reduce ? 0 : 200 + i * 160));
-    requestAnimationFrame(() => requestAnimationFrame(() => set(formation())));
+    requestAnimationFrame(() => requestAnimationFrame(() => { size(); set(formation(null, true)); }));
   }
   $('#go').addEventListener('click', e => {
     e.preventDefault();
@@ -135,8 +154,12 @@
     setTimeout(() => { if (!STAY) location.href = url; gone = false; }, reduce ? 0 : 1300);
   });
   addEventListener('pageshow', () => { gone = false; });
-  let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); set(formation()); }, 160); });
+  /* Phone toolbars change the height while scrolling: only a new width (rotation) reshapes the dots. */
+  let rt = 0, lastW = innerWidth;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { const wide = innerWidth !== lastW; lastW = innerWidth; size(); if (wide && people.length && !gone) set(formation()); }, 160);
+  });
 
   async function load() {
     let A = null;
