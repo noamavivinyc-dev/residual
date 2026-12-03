@@ -9,6 +9,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ID = location.pathname.split('/').filter(Boolean)[1] || null;   // at / the demo opens the newest assignment
   const stageEl = $('#stage'), railEl = $('#rail'), tipEl = $('#tip'), pillEl = $('#file'), hintEl = $('#hint'), backEl = $('#back'), nextEl = $('#next');
+  /* A hosted, view-only copy carries its assignment in the page. There is no server behind it, so nothing can be filed. */
+  const DATA = (($('#data') || {}).textContent || '').trim(), VIEW = !!DATA;
   const rand = Math.random;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -411,10 +413,12 @@
   }
   const fileLabel = () => busy ? 'Reading the room…' : A.filed ? 'Read the room again and refile' : 'File the story';
   function fileButton() {
+    if (VIEW) return null;
     return h('button', { class: 'st-btn st-btn-xl', type: 'button', 'data-file': '', disabled: busy || !roomUrl(), onclick: fileStory },
       h('i', { class: 'st-dot', 'aria-hidden': 'true' }), h('span', null, fileLabel()));
   }
   function costLine() {
+    if (VIEW) return 'This is a view-only copy. In the live demo the presenter files the story from the room’s answers here.';
     return A.rehearsal ? 'Rehearsal: the room’s answers are simulated and nothing is paid.'
       : 'One paid Flashpoint read, about $0.50. It needs at least 3 answers from the room.';
   }
@@ -657,9 +661,10 @@
         this.err = h('p', { class: 'st-lead st-error', hidden: true });
         fill(this.right);
         fill(this.copy,
-          h('h2', { class: 'st-display rv' }, busy ? 'Reading the room.' : f ? 'Filed.' : 'Ready to file.'),
+          h('h2', { class: 'st-display rv' }, busy ? 'Reading the room.' : f ? 'Filed.' : VIEW ? 'Filed in the room.' : 'Ready to file.'),
           h('p', { class: 'st-lead rv' }, busy ? 'Legwork is reading every answer from this room and rewriting the story. About a minute.'
             : f ? 'From ' + f.n_real + ' ' + realWord() + ', at ' + clockTime(f.written_at) + '.'
+            : VIEW ? 'At the pitch, Legwork reads the room’s answers here and rewrites the story from them. This copy was made before that, so it ends at the draft.'
             : 'Press File the story. Legwork reads every answer from this room and rewrites the story from them.'),
           this.err,
           busy ? null : h('div', { class: 'st-actions rv' }, fileButton(), f ? h('button', { class: 'st-btn st-btn-quiet st-btn-xl', type: 'button', onclick: () => go(cur.si, 1) }, 'Show the story') : null),
@@ -670,7 +675,7 @@
       }
       if (!f) {
         fill(this.right);
-        fill(this.copy, h('h2', { class: 'st-display' }, 'Not filed yet.'), h('p', { class: 'st-lead' }, 'Press File the story first. It’s in the top right corner.'));
+        fill(this.copy, h('h2', { class: 'st-display' }, 'Not filed yet.'), h('p', { class: 'st-lead' }, VIEW ? 'This copy was made before the room’s answers were filed.' : 'Press File the story first. It’s in the top right corner.'));
         return;
       }
       if (b === 1) {
@@ -733,7 +738,7 @@
   let lastErr = '', busyAt = 0, busyTick = 0;
   function showErr(sc) { if (sc.err) { sc.err.textContent = lastErr; sc.err.hidden = !lastErr; } }
   function pill() {
-    if (!A || !roomUrl()) { pillEl.hidden = true; return; }
+    if (!A || VIEW || !roomUrl()) { pillEl.hidden = true; return; }
     let text = 'File the story', cls = '';
     if (busy) {
       const s = Math.floor((performance.now() - busyAt) / 1000);
@@ -777,7 +782,7 @@
     });
   }
   async function fileStory() {
-    if (busy) return;
+    if (busy || VIEW) return;
     if (!roomUrl()) return fileErr('Publish the room survey first, on the assignment page.');
     if (!A.rehearsal) {
       const ok = await approve('Legwork reads every answer this room has sent and rewrites the story from them. That’s one paid Flashpoint read, about $0.50. ' +
@@ -953,9 +958,12 @@
     try { const saved = localStorage.getItem('lw-stage-theme'); if (saved) root.dataset.theme = saved; } catch (e) { /* private mode */ }
     Field.init();
     try {
-      if (!ID) ID = await latest();
-      if (!ID) { location.replace('/assignments'); return; }
-      A = await api('/api/legwork/' + ID);
+      if (VIEW) { A = JSON.parse(DATA); ID = A.id; }
+      else {
+        if (!ID) ID = await latest();
+        if (!ID) { location.replace('/assignments'); return; }
+        A = await api('/api/legwork/' + ID);
+      }
     } catch (e) { return halt('The demo could not be loaded.', e.message, '/assignments', 'See all assignments'); }
     if (!A.draft) return halt('This assignment is still reporting.', 'The demo opens once the draft is written.', '/legwork/' + ID + '/story', 'Watch it report');
     document.title = 'Legwork — ' + ((A.pick && A.pick.candidates && A.pick.candidates[A.pick.chosen || 0] || {}).headline || 'the demo');

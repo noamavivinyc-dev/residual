@@ -47,6 +47,7 @@ button { font: inherit; }
   background: var(--ink); color: var(--bg); font: 600 15.5px/1 var(--font); letter-spacing: -.01em; white-space: nowrap;
   box-shadow: 0 0 0 0 var(--people-glow); transition: box-shadow .3s var(--ease), transform .15s var(--ease), background .3s, color .3s, border-color .3s;
 }
+.st-pill[hidden] { display: none; }
 .st-pill:hover { box-shadow: 0 0 0 7px var(--people-glow); }
 .st-pill:active { transform: scale(.97); }
 .st-pill i { width: 9px; height: 9px; border-radius: 50%; background: var(--people); flex: none; }

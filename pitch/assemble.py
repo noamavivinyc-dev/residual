@@ -1,5 +1,6 @@
 """Assemble the residual-research Vercel site: the old research demo (moved to /research) plus Legwork's
-slides (/), script (/script) and phone page (/scan). Only allowlisted, nonsecret files go in."""
+slides (/), script (/script), phone page (/scan) and a view-only copy of the demo (/demo).
+Only allowlisted, nonsecret files go in."""
 import json, shutil, subprocess, sys, urllib.request
 from pathlib import Path
 
@@ -35,12 +36,38 @@ assert page.count(slot) == 1
 for name in ('scan.js', 'scan.css'):
     shutil.copy2(REPO / 'static' / name, pub / name)
 
+# The demo, view-only: the stage with the run baked in. Filing needs the presenter's laptop, so it is off here.
+# Only what the stage shows goes in: no receipts, wallet, spend or event log. Real people's written answers stay
+# out too; the filed story's checked quotes are the only words of theirs that get published.
+def keep(d, keys):
+    return {k: d[k] for k in keys if k in (d or {})}
+def rows(rs, drop=()):
+    return [{'answers': {k: v for k, v in (r.get('answers') or {}).items() if k not in drop}} for r in rs or []]
+room = a.get('room') or {}
+open_room = {q['label'] for q in (room.get('questionnaire') or {}).get('questions', []) if q.get('type') == 'open'}
+demo = {'id': a['id'], 'status': a.get('status'), 'rehearsal': bool(a.get('rehearsal')),
+        'sources': [keep(s, ('id', 'title', 'url', 'domain')) for s in a.get('sources', [])],
+        'pick': a['pick'], 'expect': keep(a['expect'], ('questions', 'written_at')), 'gaps': a.get('gaps', []),
+        'surprise': {'finding': (a.get('surprise') or {}).get('finding', '')},
+        'waves': [{'rows': rows(w.get('rows')), 'questionnaire': w.get('questionnaire') or {'questions': []}} for w in a.get('waves', [])],
+        'draft': a['draft'], 'filed': a.get('filed'),
+        'room': {**keep(room, ('public_url', 'scan_url', 'questionnaire')), 'rows': rows(room.get('rows'), open_room)}}
+assert not demo['rehearsal'] and demo['room']['public_url'].startswith('https://flashpointopinions.com/')
+blob = json.dumps(demo, ensure_ascii=False).replace('<', '\\u003c')
+page = (REPO / 'static/stage.html').read_text()
+assert page.count(slot) == 1 and page.count('href="/assignments"') == 1
+page = page.replace(slot, f'<script type="application/json" id="data">{blob}</script>')
+(pub / 'demo.html').write_text(page.replace('href="/assignments" aria-label="Legwork: all assignments"', 'href="/" aria-label="Legwork: the slides"'))
+for name in ('stage.js', 'stage.css', 'qr.js'):
+    shutil.copy2(REPO / 'static' / name, pub / name)
+
 cfg = json.loads((OUT / 'vercel.json').read_text())
 cfg['rewrites'] = [{'source': '/research', 'destination': '/research.html'},
                    {'source': '/scan', 'destination': '/scan.html'},
-                   {'source': '/script', 'destination': '/script.html'}]
+                   {'source': '/script', 'destination': '/script.html'},
+                   {'source': '/demo', 'destination': '/demo.html'}]
 (OUT / 'vercel.json').write_text(json.dumps(cfg, indent=2) + '\n')
-for bad in ('.env', 'workspace.sqlite3', 'wallet.py', 'legwork.py', 'server.py', 'stage.js'):
+for bad in ('.env', 'workspace.sqlite3', 'wallet.py', 'legwork.py', 'server.py', 'flashpoint.py', 'legwork.js'):
     assert not list(OUT.rglob(bad)), bad
 # Link the folder to the Vercel project, so `vercel deploy --prod` from it goes to residual-research.
 (OUT / '.vercel').mkdir()
