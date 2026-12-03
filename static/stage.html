@@ -1,36 +1,30 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Legwork — the demo</title>
-<meta name="description" content="Watch an AI reporter work a local story: read the news, guess, ask, dig in, and file from real answers.">
+<title>Legwork</title>
+<meta name="description" content="Legwork, an AI reporter that goes and asks. Give it a place: it finds the story nobody asked people about, asks them, and files.">
 <link rel="icon" href="/assets/residual.svg">
 <link rel="stylesheet" href="/stage.css">
 </head>
 <body>
-<canvas id="field" aria-hidden="true"></canvas>
-<header class="st-bar">
-  <a class="st-brand" href="/assignments" aria-label="Legwork: all assignments">Legwork</a>
-  <button class="st-pill" id="file" type="button" hidden></button>
-</header>
-<main id="stage" class="st-stage" aria-live="polite"></main>
-<footer class="st-foot">
-  <p class="st-hint" id="hint">Click anywhere for a ripple. Press and hold to pull the dots.</p>
-  <nav class="st-rail" id="rail" aria-label="Chapters"></nav>
-  <div class="st-nav">
-    <button class="st-navbtn" id="back" type="button" aria-label="Back">Back</button>
-    <button class="st-navbtn st-navbtn-next" id="next" type="button">Next</button>
-  </div>
-</footer>
-<div class="st-tip" id="tip" role="tooltip" hidden></div>
-<dialog class="st-approve" id="approve">
+<div class="lw">
+  <header class="lw-bar">
+    <a class="lw-logo" href="/assignments" aria-label="Legwork: all assignments"><i aria-hidden="true"></i>Legwork</a>
+    <p class="lw-crumbs"><span>Assignments</span><b id="crumb">New assignment</b></p>
+    <div class="lw-meters" id="meters"></div>
+  </header>
+  <aside class="lw-desk" id="desk" aria-label="The assignment and Legwork's work"></aside>
+  <main class="lw-canvas" id="canvas" aria-live="polite"></main>
+</div>
+<dialog class="lw-approve" id="approve">
   <form method="dialog">
-    <h2>File the story?</h2>
+    <h2>File from real answers?</h2>
     <p id="approve-body"></p>
     <menu>
-      <button value="cancel" class="st-btn st-btn-quiet">Cancel</button>
-      <button value="ok" class="st-btn" id="approve-ok">Yes, file it</button>
+      <button value="cancel" class="lw-btn lw-btn-quiet">Cancel</button>
+      <button value="ok" class="lw-btn lw-btn-people" id="approve-ok">Yes, file it</button>
     </menu>
   </form>
 </dialog>

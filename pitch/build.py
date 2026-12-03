@@ -244,7 +244,7 @@ fb = ''.join(f'<li>{H.escape(f, quote=False)}</li>' for f in script.FALLBACKS)
 <body>
 <main class="sheet">
 <h1>The 3-minute pitch</h1>
-<p class="lede">Slides 1, 2 and 4 bracket a live demo on the stage. Slide 3 is the backup if the stage fails. <a href="/">Open the slides</a></p>
+<p class="lede">Slides 1, 2 and 4 bracket a live demo of the product. Slide 3 is the backup if the demo fails. <a href="/">Open the slides</a></p>
 {chr(10).join(parts)}
 <section class="part"><header><h2>Likely questions</h2></header><dl>{qa}</dl></section>
 <section class="part"><header><h2>If something breaks</h2></header><ul class="fallbacks">{fb}</ul></section>

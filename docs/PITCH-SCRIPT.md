@@ -12,25 +12,25 @@ Slides: https://residual-research.vercel.app/ (arrow keys; N shows these notes).
 
 “Local news rarely has time to ask the people a story is about. Legwork reads every local story and picks the one where nobody asked the people it affects. Before it asks anyone, it writes down what it expects them to say and locks that guess. It tests its questions on simulated people, then asks real ones, and writes the story only from what real people said.”
 
-*Switch to the demo window (http://127.0.0.1:8877/). Press F for full screen, then 3 to jump to Reads.*
+*Switch to the demo window (http://127.0.0.1:8877/). Press F for full screen. Everything is already typed in; each step is one click on the button at the bottom of the left column.*
 
 ## Live demo (0:45 to 2:30)
 
-**Reads.** “Last night it read 18 local stories from 13 outlets.” *Next (or the right arrow).*
+**Send.** “This is Legwork. The assignment is typed in: cover Amherst, find the story nobody asked students about. This replays last night’s run, step by step. It read 18 local stories from 13 outlets and picked Hampshire College closing. None of the coverage quoted a single student.” *Click Send.*
 
-**Picks.** “It picked Hampshire College closing. None of the coverage quoted a single student.” *Next.*
+**Lock guess.** “Before asking anyone, it writes down what it expects and locks it with a hash: about half of students would say the closure has little or no effect on them.” *Click Lock guess.*
 
-**Guesses.** “Before asking anyone, it locked a bet: about half of students would say the closure has little or no effect on them.” *Next.*
+**Send survey.** “It tests its questions on ten simulated students, for a dollar sixty. It guessed 52 percent would shrug it off. Two in ten did. Off by forty points.” *Click Send survey.*
 
-**Asks.** “It tested its questions on ten simulated students. It guessed 52 percent would shrug it off. Only two in ten did: seven of ten said it would hit their plans.” *Next, twice.*
+**Send follow-up.** “So it calls the same ten back to ask why. Five of ten named harder scheduling.” *Click Send follow-up.*
 
-**Digs in.** “So it called the same ten back to ask why. Five of ten named harder scheduling.” *Next twice, to Your turn. The 30-second countdown starts on its own.*
+**Write draft.** “Here’s the draft. It says up front that every answer so far is simulated.” *Click Write draft. Let the headline type in.*
 
-**Your turn.** “Your turn. Thirty seconds. Simulated people only test the questions. The story gets filed from real people, and that’s you.” *When the clock hits zero, click File the story (the big button, or the one in the top right corner) and approve the read (about $0.50). Press it once. Filing runs in the background, so keep going.*
+**Ask the room.** “Simulated people only test the questions. The story gets filed from real people, and that’s you. Scan now: three questions, no names.” *Click Ask the room. Give the room about 30 seconds; the timer under the code counts up.*
 
-**Writes.** “This is the draft from the test run. It says up front that those answers were simulated.” *Next once the button in the top right corner says Filed.*
+**File from real answers.** “Now it reads what this room said and rewrites the story from it.” *Click File from real answers, then Yes, file it (one read, about $0.50). Press it once. The left column shows each step as the server does it, usually 20 to 40 seconds; keep talking.*
 
-**Files.** “Filed from real answers in this room. Gray is the test run, blue is you. Here’s what changed.” *Read one real quote out loud, then switch back to the slides and go to slide 4.*
+**Filed.** “Filed from real answers in this room. Highlighted is what changed when real people answered, and the blue quotes are you, checked word for word.” *Read one real quote out loud, then switch back to the slides and go to slide 4.*
 
 ## Slide 4: Close (2:30 to 3:00)
 
@@ -54,6 +54,6 @@ Slides: https://residual-research.vercel.app/ (arrow keys; N shows these notes).
 
 ## If something breaks
 
-- Filing fails because fewer than three people answered: go to slide 3, then slide 4.
+- Filing fails (for example, fewer than three people answered): the reason shows on the File card. Go to slide 3, then slide 4.
 - The demo won’t load: present slides 1 to 4 in order, with slide 3 as the demo.
-- Flashpoint is slow: keep talking over the Writes scene. The button in the top right corner turns to Filed on its own.
+- Flashpoint is slow: keep talking. The left column shows each step as it happens, and the story rewrites itself when it’s done.

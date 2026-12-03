@@ -28,11 +28,11 @@ class HttpTests(unittest.TestCase):
   self.assertEqual(e.exception.code,400)
  def test_legwork_stage(self):
   page=self.get('/legwork/abc123/stage');self.assertIn(b'/stage.js',page);self.assertIn(b'/stage.css',page);self.assertNotIn(b'<script>',page)
-  self.assertIn(b'Field',self.get('/stage.js'));self.assertIn(b'.st-scene',self.get('/stage.css'))
+  self.assertIn(b'File from real answers',self.get('/stage.js'));self.assertIn(b'.lw-desk',self.get('/stage.css'))
  def test_legwork_demo_is_the_front_door(self):
   # The demo plays at / and at /legwork/<id>; the working pages moved to /assignments and /legwork/<id>/story.
   for path in ('/','/legwork/abc123'):
-   page=self.get(path);self.assertIn(b'/stage.js',page);self.assertIn(b'id="file"',page)
+   page=self.get(path);self.assertIn(b'/stage.js',page);self.assertIn(b'id="desk"',page);self.assertIn(b'id="approve"',page)
   for path in ('/assignments','/legwork/abc123/story','/legwork/abc123/room'):self.assertIn(b'/legwork.js',self.get(path))
 
  def test_legwork_scan(self):

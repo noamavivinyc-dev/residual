@@ -37,8 +37,9 @@ for name in ('scan.js', 'scan.css'):
     shutil.copy2(REPO / 'static' / name, pub / name)
 
 # The demo, view-only: the stage with the run baked in. Filing needs the presenter's laptop, so it is off here.
-# Only what the stage shows goes in: no receipts, wallet, spend or event log. Real people's written answers stay
-# out too; the filed story's checked quotes are the only words of theirs that get published.
+# Only what the stage shows goes in: the run's log (time, step, message), its dollar totals and caps, and what each
+# step produced. No receipts, wallet or payment records. Real people's written answers stay out too; the filed
+# story's checked quotes are the only words of theirs that get published.
 def keep(d, keys):
     return {k: d[k] for k in keys if k in (d or {})}
 def rows(rs, drop=()):
@@ -46,12 +47,14 @@ def rows(rs, drop=()):
 room = a.get('room') or {}
 open_room = {q['label'] for q in (room.get('questionnaire') or {}).get('questions', []) if q.get('type') == 'open'}
 demo = {'id': a['id'], 'status': a.get('status'), 'rehearsal': bool(a.get('rehearsal')),
+        **keep(a, ('created_at', 'beat', 'audience', 'expect_sha256', 'spent', 'limits')),
+        'events': [keep(e, ('at', 'stage', 'message')) for e in a.get('events', [])],
         'sources': [keep(s, ('id', 'title', 'url', 'domain')) for s in a.get('sources', [])],
         'pick': a['pick'], 'expect': keep(a['expect'], ('questions', 'written_at')), 'gaps': a.get('gaps', []),
         'surprise': {'finding': (a.get('surprise') or {}).get('finding', '')},
         'waves': [{'rows': rows(w.get('rows')), 'questionnaire': w.get('questionnaire') or {'questions': []}} for w in a.get('waves', [])],
         'draft': a['draft'], 'filed': a.get('filed'),
-        'room': {**keep(room, ('public_url', 'scan_url', 'questionnaire')), 'rows': rows(room.get('rows'), open_room)}}
+        'room': {**keep(room, ('public_url', 'scan_url', 'questionnaire', 'comparison')), 'rows': rows(room.get('rows'), open_room)}}
 assert not demo['rehearsal'] and demo['room']['public_url'].startswith('https://flashpointopinions.com/')
 blob = json.dumps(demo, ensure_ascii=False).replace('<', '\\u003c')
 page = (REPO / 'static/stage.html').read_text()

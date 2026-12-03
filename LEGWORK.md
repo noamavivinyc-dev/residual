@@ -22,7 +22,7 @@ Run: `PORT=8877 .venv/bin/python server.py`, open http://127.0.0.1:8877. Residua
 2. **Read the draft.** If the story or questions are weak, run another (another ≤ $5; wallet headroom is about $15).
 3. **Done: the room survey is live** (built and published for $2.00): https://flashpointopinions.com/004cd70d-8483-4657-aaff-4f3d8a9e8549. The QR codes on the slides and the demo open https://residual-research.vercel.app/scan, a phone page whose button opens the survey.
 4. *Optional, your call:* post the public link in the hackathon Discord in the afternoon. People opt in by clicking; nobody is emailed. Early real answers mean a filed story exists before you walk in, which is the fallback if the live read is slow.
-5. **At the pitch:** open http://127.0.0.1:8877/ (the demo is the front page) and follow the script. **File the story** is always in the top right corner, and big on the Your turn scene with the 30-second countdown (one read, about $0.50, needs at least 3 answers, then about 20–40 s to rewrite). Press it once.
+5. **At the pitch:** open http://127.0.0.1:8877/ (the demo is the front page) and follow the script. It is the app screen: the assignment is typed in, and each step is one click (Send, Lock guess, Send survey, Send follow-up, Write draft, Ask the room). Steps 1–5 replay last night’s run with its real times and costs. The last click, **File from real answers**, is live: one read, about $0.50, needs at least 3 answers, asks you to approve, then about 20–40 s to rewrite while the left column shows the progress. Press it once.
 
 ## Pitch, 3 minutes
 
