@@ -508,6 +508,21 @@ class InviteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'nobody is emailed twice'):
             self.fw.step(self.store, self.s, 'invite', 1, {'emails': ['d@example.org'], 'consent': True})
 
+    def test_publish_confirm_rounds(self):
+        url = 'https://flashpointopinions.com/6e656465-29b7-4273-8db8-217cb001aff1'
+        self.replies = [receipt({'status': 'needs_confirmation'}), receipt({'status': 'needs_confirmation'}),
+                        receipt({'status': 'active', 'public_url': url})]
+        self.fw.wave_state(self.s, 1).pop('public_url')
+        for rounds in (None, True, 2):
+            self.fw.step(self.store, self.s, 'publish', 1, {'confirm': rounds} if rounds else {})
+        briefs = [a['brief'] for _, a in self.calls]
+        self.assertIn('public link only', briefs[0])
+        self.assertTrue(briefs[1].startswith('Confirmed.') and 'no quotas' in briefs[1])
+        self.assertEqual(briefs[2], 'confirm', 'a repeated ask gets the bare word Flashpoint asked for')
+        self.assertEqual(set(self.fw.wave_state(self.s, 1)), {'survey_id', 'conversation_id', 'public_url'})
+        self.assertEqual(self.fw.wave_state(self.s, 1)['public_url'], url)
+        self.assertEqual(sorted(self.s['fieldwork']['receipts']), ['w1_publish', 'w1_publish_confirm', 'w1_publish_confirm2'])
+
     def test_needs_a_published_link_first(self):
         self.fw.wave_state(self.s, 1).pop('public_url')
         with self.assertRaisesRegex(ValueError, 'public_url'):

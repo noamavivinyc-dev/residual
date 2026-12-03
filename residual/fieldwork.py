@@ -278,8 +278,13 @@ def step(store, s, action, number, params):
 
     elif action == 'publish':
         need(st, 'survey_id')
-        key = f'w{number}_publish' + ('_confirm' if params.get('confirm') else '')
-        brief = ('confirm' if params.get('confirm') else
+        # confirm: True (first confirmation, spelled out) or a round number 2, 3 ... (Flashpoint asked again: the bare word)
+        rounds = params.get('confirm')
+        rounds = rounds if isinstance(rounds, int) and not isinstance(rounds, bool) and 2 <= rounds <= 3 else (1 if rounds else 0)
+        key = f'w{number}_publish' + ('_confirm' if rounds == 1 else f'_confirm{rounds}' if rounds else '')
+        brief = 'confirm' if rounds >= 2 else ('Confirmed. I accept the conditions you listed, including no quotas (no cap on responses), as intended for this '
+                 'voluntary survey. Publish now through the public link only: no emails, invitations, panels or paid sample. '
+                 'Return JSON {"status","public_url"}.' if rounds else
                  'Publish this survey now for voluntary, anonymous responses through its public link only. No emails, invitations, '
                  'panels or paid sample. Return JSON {"status","public_url"}.')
         receipt = paid(store, s, key, 'tool_survey', {'survey_id': st['survey_id'], 'conversation_id': st.get('conversation_id'), 'brief': brief}, number)
