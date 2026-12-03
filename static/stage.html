@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Legwork — on assignment</title>
+<meta name="description" content="Watch an AI reporter work a local story: read the news, write down a guess, ask, follow the surprise, and file from real answers.">
+<link rel="icon" href="/assets/residual.svg">
+<link rel="stylesheet" href="/stage.css">
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="st-bar">
+  <a class="st-brand" href="/" aria-label="Legwork home">Legwork</a>
+  <p class="st-mode" id="mode"></p>
+  <p class="st-clock" id="clock"></p>
+</header>
+<main id="stage" class="st-stage" aria-live="polite"></main>
+<footer class="st-foot">
+  <ol class="st-log" id="log" aria-label="What the reporter is doing"></ol>
+  <nav class="st-rail" id="rail" aria-label="Chapters"></nav>
+  <p class="st-keys" id="keys">Space or → to advance</p>
+</footer>
+<div class="st-tip" id="tip" role="tooltip" hidden></div>
+<dialog class="st-approve" id="approve">
+  <form method="dialog">
+    <h2 id="approve-title">File the story from the room’s answers</h2>
+    <p id="approve-body"></p>
+    <menu>
+      <button value="cancel" class="st-btn st-btn-quiet">Cancel</button>
+      <button value="ok" class="st-btn" id="approve-ok">Approve and file</button>
+    </menu>
+  </form>
+</dialog>
+<script src="/qr.js"></script>
+<script src="/stage.js"></script>
+</body>
+</html>

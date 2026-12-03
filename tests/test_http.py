@@ -26,3 +26,7 @@ class HttpTests(unittest.TestCase):
  def test_unknown_experiment(self):
   with self.assertRaises(urllib.error.HTTPError) as e:self.post('/api/analyze',{'experiment_id':'invalid'})
   self.assertEqual(e.exception.code,400)
+ def test_legwork_stage(self):
+  page=self.get('/legwork/abc123/stage');self.assertIn(b'/stage.js',page);self.assertIn(b'/stage.css',page);self.assertNotIn(b'<script>',page)
+  self.assertIn(b'Legwork',self.get('/legwork/abc123'))
+  self.assertIn(b'Field',self.get('/stage.js'));self.assertIn(b'.st-scene',self.get('/stage.css'))
