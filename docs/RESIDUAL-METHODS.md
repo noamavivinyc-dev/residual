@@ -48,6 +48,28 @@ All code is in `residual/stats.py` and is covered by tests in `tests/test_residu
   - zero single-question misses;
   - learning sign test p = 0.22, reported as not yet reliable.
 
+### 3a. Correction, Dec 2 2026 (before any answers): the same people answer every question
+
+The joint χ² above assumes the questions are independent. They are not: everyone answers every question, and attitudes about AI move together. `scripts/room_validation.py` checks every test on the room design (30 people, the six sealed forecasts, a shared latent factor with correlation ρ between a person's answers; 4,000 simulated rooms per row, seed 20261203). Each cell is the share of rooms where the test calls the AI wrong:
+
+| Scenario | Joint χ² (old primary) | BH q=.10, any | Holm α=.05, any | Bet average ≥ $20 | Any single bet ≥ $20 (old slide) | Any single bet ≥ $120 |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI right, ρ = 0 | 5.2 | 6.6 | 2.5 | 1.5 | **12.3** | 1.5 |
+| AI right, ρ = .6 | 7.7 | 6.1 | 2.9 | 1.5 | **11.3** | 1.4 |
+| AI right, ρ = .9 | **10.5** | 5.8 | 3.0 | 1.8 | **10.0** | 1.4 |
+| M02 is really 65% | 56.0 | 68.8 | 66.9 | 34.5 | 63.8 | 34.5 |
+| M02 is really 80% | 97.4 | 99.3 | 99.1 | 91.5 | 98.1 | 91.5 |
+| M01–M04 all +15 pts | 63.3 | 57.0 | 43.4 | 21.1 | 50.8 | 20.3 |
+
+What changed, in code and in the sealed plans:
+
+- **New plans** (`analysis_spec` in `pipeline.py`): surveys read once at the close use **Holm** (valid under any dependence, the most powerful valid option here). Rooms watched live use **testing by betting** (the average of per-question bets reaching $20 is valid with a check after every answer, as long as people answer independently of one another).
+- **A single question** is called a miss only when the sealed test rejects it. With betting that means its own bet reaching k × $20 (e-Bonferroni). The room slide used to say "past $20, the AI is wrong, 95% confidence" per question, which false-alarmed in about 12% of rooms where the AI was right.
+- **Not rejected is "no clear miss"**, never "AI right". With 30 people a single question can only catch a gap of about 25 points.
+- **The room study (`77bb5483915f`)** keeps its sealed forecasts and original plan. A sealed amendment, `plan_w1_a1`, records the reason, names the hash of `plan_w1`, and switches the primary to betting, with no weighting (a convenience sample of the people present). It was sealed with zero answers, no public link and no payment.
+- **The joint χ²** is still reported, labeled as assuming independent questions.
+- **Cost of honesty:** betting has less power than the χ² (34.5% vs 56% when one question is off by 26 points). That is the price of being allowed to watch live.
+
 ## 4. Power: what each sample size can show
 
 These are detectable gaps at 80% power and α = 0.05, at a 50% share (the worst case). k is the number of scored questions in the wave: 16 after adding the audits.

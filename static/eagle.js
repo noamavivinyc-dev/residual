@@ -48,7 +48,7 @@
           perceived != null ? h('div', { class: 'perceived' }, h('b', {}, Math.round(perceived) + '%'), h('span', {}, 'What people guessed others think')) : h('div', {})),
         C.dumbbell({ ai: res.ai_share * 100, people: res.human_share * 100, ci: res.ci, perceived, large }),
         h('p', { class: 'fine' }, `n=${res.n} · 95% interval ${pct(res.ci[0])}–${pct(res.ci[1])} · ${SOURCE[wavesById[qid].source]}`,
-          h('span', { class: 'verdict ' + res.verdict }, { confidently_wrong: 'AI confidently wrong', wrong: 'AI wrong', right: 'AI right, within noise' }[res.verdict] || res.verdict)));
+          h('span', { class: 'verdict ' + res.verdict }, { confidently_wrong: 'AI confidently wrong', wrong: 'AI wrong', right: 'No clear miss' }[res.verdict] || res.verdict)));
     }
 
     const [lead, ...rest] = ed.stories;

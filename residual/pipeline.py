@@ -420,6 +420,72 @@ def wave_plan(s, number):
             'instrument': instrument(s, ids, f"Residual {s['id'][:6]} wave {number}", demographics=main, no_estimate=set(audit))}
 
 
+def analysis_spec(s):
+    """What a wave's sealed plan commits to. Rooms are watched live, so they get the anytime-valid betting test;
+    surveys are read once at the close, so they get Holm, the more powerful of the two at a fixed n."""
+    room = s.get('kind') == 'room'
+    test = 'betting' if room else 'holm'
+    return {
+        'primary_test': test,
+        'primary': [stats.PRIMARY_TESTS[test],
+                    'average AI error with sampling noise removed (unbiased squared error), reported with the test'],
+        'secondary': ['single-question misses decided by the primary test; not rejected means "no clear miss", never "AI right"',
+                      'joint chi-square across questions, descriptive only: it assumes independent questions',
+                      'asked vs audit+control error (does the agent know where it is wrong?)',
+                      'wave 2: paired squared-error gain of re-sealed vs baseline forecasts, sign test',
+                      'AI under-predicts the "Not sure" share (Pew Research Center, 2026); mean gap and sign test'],
+        'assumptions': 'respondents answer independently of one another; answers from one person may correlate freely',
+        'weighting': ('none: a convenience sample of the people present; results describe this room only' if room else
+                      'report unweighted and raked to ACS age x gender x education margins for the population; Kish effective n'),
+        'validation': 'scripts/room_validation.py (false-alarm rates under within-person correlation)',
+    }
+
+
+def primary_test_for(s, number):
+    """The decision rule the wave's latest sealed plan names; plans sealed before the field existed used the joint test."""
+    test = 'joint'
+    for rec in s.get('seals', []):
+        if rec['label'] == f'plan_w{number}' or rec['label'].startswith(f'plan_w{number}_a'):
+            test = rec.get('primary_test', test)
+    return test
+
+
+def amend_plan(store, s, number, reason):
+    """Seal an amendment to a wave's analysis plan before anyone answers it.
+
+    The original plan file and its hash stay on record untouched; the amendment names the hash it replaces, so the
+    change and its timing are both verifiable."""
+    w = next((x for x in s['waves'] if x['number'] == number), None)
+    fw = (s.get('fieldwork') or {}).get(f'wave{number}', {})
+    if not w:
+        raise ValueError('There is no wave to amend.')
+    if w.get('rows') or fw.get('public_url') or fw.get('paid_at'):
+        raise ValueError('This wave already has answers, a payment or a public link; its plan can no longer be amended.')
+    if not str(reason or '').strip():
+        raise ValueError('An amendment needs a reason on record.')
+    prior = [x for x in s['seals'] if x['label'] == f'plan_w{number}' or x['label'].startswith(f'plan_w{number}_a')]
+    if not prior:
+        raise ValueError('There is no sealed plan to amend.')
+    label = f'plan_w{number}_a{len(prior)}'
+    payload = {'study': s['id'], 'label': label, 'sealed_at': now(), 'wave': number,
+               'amends': {'label': prior[-1]['label'], 'sha256': prior[-1]['sha256']},
+               'reason': str(reason).strip()[:1200], 'answers_at_amendment': 0,
+               'population': s['population'], 'question_ids': w['question_ids'], **analysis_spec(s)}
+    text = canonical(payload)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    SEALED_DIR.mkdir(exist_ok=True)
+    path = SEALED_DIR / f"{s['id']}-{label}.json"
+    if path.exists():
+        raise ValueError(f'{path.name} already exists; refusing to overwrite a sealed file.')
+    path.write_text(text + '\n')
+    record = {'label': label, 'sha256': digest, 'sealed_at': payload['sealed_at'], 'file': str(path.relative_to(ROOT)),
+              'questions': len(w['question_ids']), 'primary_test': payload['primary_test'], 'amends': prior[-1]['label']}
+    s['seals'].append(record)
+    save(store, s, f"Amended the wave {number} analysis plan before any answers ({label}, replaces {prior[-1]['label']}) · "
+                   f"sha256 {digest[:12]}… Reason: {payload['reason'][:200]}")
+    return record
+
+
 def seal_plan(store, s, w):
     """Seal the analysis plan for a wave before anyone answers it."""
     label = f"plan_w{w['number']}"
@@ -432,13 +498,7 @@ def seal_plan(store, s, w):
                'controls': [i for i in w['question_ids'] if i in a.get('controls', [])],
                'audit': w.get('audit_ids', []),
                'audit_rule': 'random.Random(int(baseline_sha256, 16)).sample(sorted(skipped), 4)',
-               'primary': ['joint chi-square test of all sealed key-answer forecasts against the answers (alpha 0.05)',
-                           'average AI error with sampling noise removed (unbiased squared error)'],
-               'secondary': ['single-question exact binomial tests with Benjamini-Hochberg control at q = 0.10',
-                             'asked vs audit+control error (does the agent know where it is wrong?)',
-                             'wave 2: paired squared-error gain of re-sealed vs baseline forecasts, sign test',
-                             'AI under-predicts the "Not sure" share (Pew Research Center, 2026); mean gap and sign test'],
-               'weighting': 'report unweighted and raked to ACS age x gender x education margins for the population; Kish effective n',
+               **analysis_spec(s),
                'labels': [i['label'] for i in w['instrument']['items']]}
     text = canonical(payload)
     digest = hashlib.sha256(text.encode()).hexdigest()
@@ -446,7 +506,7 @@ def seal_plan(store, s, w):
     path = SEALED_DIR / f"{s['id']}-{label}.json"
     path.write_text(text + '\n')
     record = {'label': label, 'sha256': digest, 'sealed_at': payload['sealed_at'], 'file': str(path.relative_to(ROOT)),
-              'questions': len(w['question_ids'])}
+              'questions': len(w['question_ids']), 'primary_test': payload['primary_test']}
     s['seals'].append(record)
     save(store, s, f"Sealed the wave {w['number']} analysis plan · sha256 {digest[:12]}…")
     return record
@@ -459,10 +519,20 @@ def replan(store, s, number):
     if w and (w.get('rows') or fw.get('intent') or fw.get('paid_at') or fw.get('public_url')):
         raise ValueError('This wave already has answers, a payment request or a public link; it cannot be re-planned.')
     if w:
-        s.setdefault('superseded', []).append({'at': now(), 'wave': w, 'fieldwork': fw})
+        def old_plan(x):
+            return x['label'] == f'plan_w{number}' or x['label'].startswith(f'plan_w{number}_a')
+        kept = []
+        for rec in [x for x in s['seals'] if old_plan(x)]:
+            src = ROOT / rec['file']  # keep the sealed file: the new plan would otherwise overwrite it
+            if src.exists():
+                dst = src.with_name(src.stem + f"-superseded-{now()[:19].replace(':', '')}.json")
+                src.rename(dst)
+                rec = {**rec, 'file': str(dst.relative_to(ROOT))}
+            kept.append(rec)
+        s.setdefault('superseded', []).append({'at': now(), 'wave': w, 'fieldwork': fw, 'seals': kept})
         s['waves'] = [x for x in s['waves'] if x['number'] != number]
         s.get('fieldwork', {}).pop(f'wave{number}', None)
-        s['seals'] = [x for x in s['seals'] if x['label'] != f'plan_w{number}']
+        s['seals'] = [x for x in s['seals'] if not old_plan(x)]
     return ensure_wave(store, s, number)
 
 
@@ -593,7 +663,11 @@ def measure(store, s, number):
     audit = w.get('audit_ids') or []
     bought = [i for i in w['question_ids'] if i not in s['allocation']['controls'] and i not in audit]
     w['ledger'] = stats.ledger(w['results'], wave_cost(s, number), bought, s['allocation']['controls'] if number == 1 else [])
-    w['summary'] = stats.wave_summary(w['results'])
+    test = primary_test_for(s, number)
+    w['summary'] = stats.wave_summary(w['results'], primary=test)
+    if test != 'joint':  # misses follow the sealed plan's rule; legacy plans keep BH from analyze()
+        stats.apply_misses(w['results'], set(w['summary']['primary']['misses']))
+        w['ledger'] = stats.ledger(w['results'], wave_cost(s, number), bought, s['allocation']['controls'] if number == 1 else [])
     w['summary']['not_sure'] = stats.not_sure_check(w['results'], s['questions'])
     w['summary']['uncertainty_check'] = stats.uncertainty_check(w['results'], (s.get('allocation') or {}).get('scores', {}))
     if audit:
@@ -646,8 +720,8 @@ def learn(store, s):
               + s['population'] + ' (source: ' + SOURCES[w1['source']] + '). '
               'Write 3–6 lessons about how this population differs from what the AI assumed. Each lesson must be general enough '
               'to transfer to new questions, and cite the question ids it rests on. Only claim an AI error where the verdict is '
-              'wrong or confidently_wrong (the forecast fell outside the people\'s 95% interval); a verdict of right is evidence '
-              'the AI was fine there, not a small error to explain. Small samples: prefer fewer, stronger lessons. '
+              'wrong or confidently_wrong (the sealed test rejected the forecast); a verdict of right means no clear miss: the '
+              'test could not show an error, which is not proof the AI was right, so build no lesson on it. Small samples: prefer fewer, stronger lessons. '
               'Where people_guessed_others_pct is present, also note what it shows about how people misjudge each other. '
               'Then propose 3 drilldown questions about the 2–3 largest residuals: purpose why (what explains it), who '
               '(which kind of person diverges), or wording (does the residual survive a reworded version). Use kind=norm for an '
@@ -730,7 +804,8 @@ def edition(store, s):
               'quotes, events or causes; say what the data shows and what it does not. The people asked are: ' + s['population'] +
               ' — name them accurately and never as a narrower group. Lead with the most surprising finding. Each finding has a '
               'verdict from a statistical test: only say the AI missed, misjudged or underestimated something when the verdict is '
-              'wrong or confidently_wrong; when the verdict is right, the story is that the AI got it right. Where '
+              'wrong or confidently_wrong; when the verdict is right, there was no clear miss: you may say the forecast held up '
+              'against these answers, never that it was proven right. Where '
               'people_guessed_others_pct differs from people_pct, that gap (people misjudging each other) is itself a story. '
               'masthead: a name for the section. '
               'deck: one sentence. ai_got_right: one sentence about what the AI did predict well (or an empty string). '
@@ -744,7 +819,7 @@ def edition(store, s):
         if st.get('id') not in {f['id'] for f in findings} or any(ch.isdigit() for ch in text):
             continue
         if verdicts.get(st['id']) == 'right' and MISS_CLAIM.search(text):
-            continue  # the test says the AI was right; drop any story claiming otherwise
+            continue  # no clear miss: drop any story claiming the AI missed
         stories.append({k: str(st.get(k, ''))[:220] for k in ('id', 'kicker', 'headline', 'dek')})
     if not stories:
         raise ValueError('The edition did not produce usable, number-free stories. Try again.')

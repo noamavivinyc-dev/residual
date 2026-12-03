@@ -25,7 +25,9 @@
     const w = s.waves.find(x => x.number === 1) || {};
     const fw = (s.fieldwork || {}).wave1 || {};
     const seal = s.seals.find(x => x.label === 'baseline');
-    const list = [{ kind: 'intro', seal, url: fw.public_url, n: w.n || 0, source: w.source }];
+    const inst = w.instrument || {};
+    const list = [{ kind: 'intro', seal, url: fw.public_url, n: w.n || 0, source: w.source,
+      questions: s.questions.length, minutes: inst.estimated_minutes }];
     for (const q of s.questions) list.push({ kind: 'q', q, res: (w.results || {})[q.id], pred: s.predictions[q.id], source: w.source });
     list.push({ kind: 'end', w, source: w.source });
     return list;
@@ -40,7 +42,7 @@
       stage.replaceChildren(h('div', { class: 'slide' },
         h('p', { class: 'eyebrow' }, 'Residual · built on Flashpoint'),
         h('h1', {}, 'Before you walked in, an AI ', h('em', {}, 'sealed'), ' its prediction of this room.'),
-        cur.url ? h('div', {}, h('p', { class: 'line' }, 'Answer three questions — 30 seconds, anonymous:'), h('div', { class: 'url' }, cur.url)) : h('p', { class: 'line' }, 'Room link appears here once published.'),
+        cur.url ? h('div', {}, h('p', { class: 'line' }, `Answer ${cur.questions} questions — about ${Math.ceil(cur.minutes || 2)} minutes, anonymous:`), h('div', { class: 'url' }, cur.url)) : h('p', { class: 'line' }, 'Room link appears here once published.'),
         cur.seal ? h('p', { class: 'hash' }, `SHA-256 ${cur.seal.sha256} · sealed ${new Date(cur.seal.sealed_at).toLocaleString()}`) : null,
         h('p', { class: 'n' }, `${cur.n} answers so far`)));
       return;
@@ -54,13 +56,16 @@
       stage.replaceChildren(h('div', { class: 'slide' },
         h('p', { class: 'eyebrow' }, 'The residual'),
         bet.k && bet.overall >= bet.threshold ? h('h1', {}, 'AI knows a lot. Not ', h('em', {}, 'this room'), '.')
-          : h('h1', {}, rs.length ? 'This time, the AI read ' : 'Will the AI read ', h('em', {}, 'this room'), rs.length ? '.' : '?'),
+          : rs.length ? h('h1', {}, 'No clear miss on ', h('em', {}, 'this room'), ' — yet.')
+            : h('h1', {}, 'Will the AI read ', h('em', {}, 'this room'), '?'),
         !rs.length ? h('p', { class: 'line' }, 'Waiting for the room’s answers.') : h('div', { class: 'finale' },
           bet.k ? h('div', {}, h('b', { class: bet.overall >= bet.threshold ? 'hit' : '' }, dollars(bet.overall)),
-            h('span', {}, 'What one dollar bet against the sealed AI became. At twenty dollars it is wrong with 95% confidence, checked after every answer.')) : null,
+            h('span', {}, `What $1 bet against the sealed AI, across all ${bet.k} questions, became. If the AI were right, it would reach $20 less than 1 time in 20, however often we check.`)) : null,
           err.k ? h('div', {}, h('b', {}, err.debiased_rmse_pp + ' pts'), h('span', {}, 'How far the sealed AI was from this room, with chance removed')) : null,
           cva.k ? h('div', {}, h('b', {}, cva.ai_error_pp + ' vs ' + cva.crowd_error_pp),
             h('span', {}, 'Points off when guessing this room: the AI vs. you. ' + (cva.ai_error_pp < cva.crowd_error_pp ? 'The AI read you better than you read each other.' : 'You read each other better than the AI did.'))) : null),
+        rs.length && !(bet.k && bet.overall >= bet.threshold) && sum.per_question_mde_pp
+          ? h('p', { class: 'line' }, `Not proof the AI is right: with this many answers, one question can only catch a gap of about ${Math.round(sum.per_question_mde_pp)} points.`) : null,
         h('p', { class: 'line' }, 'Flashpoint is how an agent asks.')));
       return;
     }
@@ -86,11 +91,14 @@
   function dollars(v) { return '$' + (v >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(v < 10 ? 2 : 0)); }
   function betLine(qid) {
     const w = s.waves.find(x => x.number === 1) || {};
-    const per = ((w.summary || {}).betting || {}).per_question || {};
+    const bet = (w.summary || {}).betting || {};
+    const per = bet.per_question || {};
     if (per[qid] == null) return null;
-    const v = per[qid], hit = v >= 20;
-    return h('p', { class: 'betline ' + (hit ? 'hit' : '') }, 'One dollar bet against the sealed AI is now ' + dollars(v),
-      h('span', {}, hit ? ' · past twenty: the AI is wrong about this room, 95% confidence' : ' · it needs twenty to call the AI wrong'));
+    const bar = bet.per_question_threshold || 20 * (bet.k || 1);
+    const v = per[qid], hit = v >= bar;
+    return h('p', { class: 'betline ' + (hit ? 'hit' : '') }, '$1 bet against the sealed AI on this question is now ' + dollars(v),
+      h('span', {}, hit ? ` · past ${dollars(bar)}: the AI misread this room here`
+        : ` · it needs ${dollars(bar)} to call this one wrong (${bet.k} questions, so ${bet.k} × $20)`));
   }
 
   function next() {

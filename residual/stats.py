@@ -390,13 +390,69 @@ def joint_test(results):
     statistic sums squared standardized gaps (a Pearson chi-square using the
     sealed forecast as the null proportion), with one degree of freedom per
     question.
+
+    It assumes the questions are independent. When the same people answer
+    every question they are not: in scripts/room_validation.py the false-alarm
+    rate rises from 5% to about 10% as answers within a person correlate. It
+    is reported as descriptive only in plans sealed after Dec 2, 2026; use
+    `holm_test` or `wave_betting` for decisions.
     """
     stat, k = 0.0, 0
     for r in _scored(results):
         a = min(max(r['ai_share'], 0.01), 0.99)
         stat += r['n'] * (r['human_share'] - a) ** 2 / (a * (1 - a))
         k += 1
-    return {'k': k, 'chi2': round(stat, 2), 'p_value': chi2_sf(stat, k) if k else None}
+    return {'k': k, 'chi2': round(stat, 2), 'p_value': chi2_sf(stat, k) if k else None,
+            'assumes_independent_questions': True}
+
+
+def holm(pvalues, alpha=0.05):
+    """Holm's step-down procedure: rejected keys and adjusted p-values.
+
+    Controls the chance of any false miss at alpha under any dependence
+    between questions, which is what you have when the same people answer
+    every question.
+    """
+    items = sorted(pvalues.items(), key=lambda kv: kv[1])
+    m = len(items)
+    adjusted, running, rejected, stopped = {}, 0.0, set(), False
+    for i, (key, p) in enumerate(items):
+        running = max(running, min(1.0, (m - i) * p))
+        adjusted[key] = running
+        if not stopped and p <= alpha / (m - i):
+            rejected.add(key)
+        else:
+            stopped = True
+    return rejected, adjusted
+
+
+def holm_test(results, alpha=0.05):
+    """Fixed-time test of the sealed forecasts, valid whatever the correlation between questions."""
+    pv = {qid: r['p_value'] for qid, r in results.items()
+          if r.get('p_value') is not None and r.get('verdict') not in ('no_answers', 'too_few')}
+    if not pv:
+        return {'k': 0}
+    rejected, adjusted = holm(pv, alpha)
+    return {'k': len(pv), 'alpha': alpha, 'rejected': sorted(rejected),
+            'min_adjusted_p': min(adjusted.values()), 'adjusted_p': adjusted}
+
+
+def apply_misses(results, missed):
+    """Set each question's verdict from the sealed plan's rejection set.
+
+    Not rejected is 'right' in the data model, shown as "no clear miss": the
+    test could not show the AI was wrong, which is not proof it was right.
+    """
+    for qid, r in results.items():
+        if r.get('verdict') in ('no_answers', 'too_few') or r.get('p_value') is None:
+            continue
+        if qid not in missed:
+            r['verdict'] = 'right'
+        elif abs(r['gap_pp']) >= 10 and (r.get('ai_spread_pp') or 0) < 6:
+            r['verdict'] = 'confidently_wrong'
+        else:
+            r['verdict'] = 'wrong'
+    return results
 
 
 def error_summary(results):
@@ -419,12 +475,29 @@ def error_summary(results):
             'noise_mae_pp': round(noise * 100, 1)}
 
 
-def wave_summary(results):
+PRIMARY_TESTS = {
+    'joint': 'joint chi-square across questions (legacy plans; assumes independent questions)',
+    'holm': 'exact binomial test per question with Holm correction at alpha 0.05; the AI is off if any question is rejected',
+    'betting': 'testing by betting: the average of per-question bets against the sealed forecasts reaching $20 '
+               '(alpha 0.05, valid when checked after every answer); a single question is a miss only if its own bet '
+               'reaches k x $20',
+}
+
+
+def wave_summary(results, primary='joint'):
     ns = [r['n'] for r in _scored(results)]
     n = min(ns) if ns else 0
     k = len(ns)
     tau = shrink_gaps(results)
-    return {'joint': joint_test(results), 'error': error_summary(results), 'betting': wave_betting(results),
+    joint, hm, bet = joint_test(results), holm_test(results), wave_betting(results)
+    if primary == 'betting':
+        decided = {'rejected': bool(bet.get('rejected')), 'misses': bet.get('misses', [])}
+    elif primary == 'holm':
+        decided = {'rejected': bool(hm.get('rejected')), 'misses': hm.get('rejected', [])}
+    else:
+        decided = {'rejected': joint.get('p_value') is not None and joint['p_value'] < 0.05, 'misses': None}
+    return {'joint': joint, 'holm': hm, 'error': error_summary(results), 'betting': bet,
+            'primary': {'test': primary, 'description': PRIMARY_TESTS[primary], **decided},
             'typical_miss_pp': tau, 'crowd_vs_ai': crowd_vs_ai(results),
             'per_question_mde_pp': round(mde_pp(n), 1) if n else None,
             'all_questions_mde_pp': round(pooled_mde_pp(n, k), 1) if n and k else None}
@@ -479,7 +552,16 @@ def betting_wealth(k, n, a):
 
 
 def wave_betting(results):
-    """Per-question wealth and the overall wealth (the average of per-question bets, itself valid)."""
+    """Per-question wealth and the overall wealth.
+
+    Overall: the average of the per-question bets. Each bet is a test
+    martingale over respondents, so when people answer independently of one
+    another the average is too, however their answers to different questions
+    correlate (a product of bets is not; it false-alarms badly). One
+    question on its own is called wrong only at k x $20 (e-Bonferroni):
+    checking every question at $20 false-alarms in about 12% of rooms where
+    the AI is right (scripts/room_validation.py).
+    """
     per = {}
     for qid, r in results.items():
         if r.get('verdict') in ('no_answers',) or r.get('human_share') is None or not r.get('n'):
@@ -489,8 +571,10 @@ def wave_betting(results):
     if not per:
         return {'k': 0}
     overall = sum(per.values()) / len(per)
+    each = BET_THRESHOLD * len(per)
     return {'k': len(per), 'per_question': per, 'overall': round(overall, 3), 'threshold': BET_THRESHOLD,
-            'rejected': overall >= BET_THRESHOLD}
+            'rejected': overall >= BET_THRESHOLD, 'per_question_threshold': each,
+            'misses': sorted(q for q, v in per.items() if v >= each)}
 
 
 # ------------------------------------------------------- empirical Bayes ---

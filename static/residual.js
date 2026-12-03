@@ -13,7 +13,7 @@
   const DEFAULT_OBJECTIVE = 'Find what Massachusetts adults privately believe, experience and know that AI gets wrong, so The Berkshire Eagle can publish what no AI could have written and turn readers into its sources.';
   const DEFAULT_POPULATION = 'Adults (18+) living in Massachusetts';
   const ZONE = { private_vs_perceived: 'Private vs. perceived', this_month: 'This month', local_particulars: 'Local detail', homogenized: 'Contested', control: 'Control' };
-  const VERDICT = { confidently_wrong: 'AI confidently wrong', wrong: 'AI wrong', right: 'AI right, within noise', too_few: 'Too few answers', no_answers: 'No answers' };
+  const VERDICT = { confidently_wrong: 'AI confidently wrong', wrong: 'AI wrong', right: 'No clear miss', too_few: 'Too few answers', no_answers: 'No answers' };
   const DECISION = { buy: 'Asking people', hold: 'Held out', control: 'Control', audit: 'Random audit', skip: 'Trusting the AI' };
   const STEP_NAME = { draft: 'Build the survey', qa: 'Check the survey', quote: 'Prolific quote', confirm: 'Accept the quote', pay: 'Pay', publish: 'Publish the link', read: 'Read answers', demographics: 'Census context' };
 
@@ -770,14 +770,17 @@
       h('span', {}, h('i', { class: 'ai' }), 'AI forecast, sealed'), h('span', {}, h('i', { class: 'people' }), 'What people said'),
       h('span', {}, h('i', { class: 'ci' }), '95% interval'), withPerceived ? h('span', {}, h('i', { class: 'perceived' }), 'What people guessed others think') : null);
   }
+  function dollarsOf(v) { return v == null ? '—' : '$' + (v >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(v < 10 ? 2 : 0)); }
   function resultBlock(s, d, w) {
     const rs = Object.values(w.results).filter(r => r.verdict !== 'no_answers').sort((a, b) => Math.abs(b.gap_pp || 0) - Math.abs(a.gap_pp || 0));
     const misses = rs.filter(r => r.verdict === 'wrong' || r.verdict === 'confidently_wrong');
     const l = w.ledger || {};
     const rehearsal = w.source === 'rehearsal';
-    const jointSig = w.summary && w.summary.joint && w.summary.joint.p_value != null && w.summary.joint.p_value < 0.05;
+    const prim = (w.summary && w.summary.primary) || { test: 'joint' };
+    const primSig = prim.rejected != null ? prim.rejected
+      : !!(w.summary && w.summary.joint && w.summary.joint.p_value != null && w.summary.joint.p_value < 0.05);
     const errPts = w.summary && w.summary.error && w.summary.error.debiased_rmse_pp;
-    const headline = jointSig
+    const headline = primSig
       ? ['The sealed AI is off by about ', h('em', {}, `${Math.round(errPts)} points`), ' on these questions.']
       : misses.length
         ? ['The sealed AI missed ', h('em', {}, `${misses.length} of ${rs.length}`), ' questions.']
@@ -785,15 +788,20 @@
     const sum = w.summary || {}, err = sum.error || {}, joint = sum.joint || {};
     const k = [[w.n, 'answers', '']];
     if (err.k) k.push([`${err.debiased_rmse_pp} pts`, 'average AI error, with sampling noise removed', 'ai']);
-    if (joint.k) k.push([`p ${fmtP(joint.p_value).startsWith('<') ? '' : '= '}${fmtP(joint.p_value)}`, `joint test across all ${joint.k} questions`, '']);
+    const bet = sum.betting || {}, holm = sum.holm || {};
+    if (prim.test === 'betting' && bet.k) k.push([dollarsOf(bet.overall), `$1 bet against the sealed AI on all ${bet.k} questions (sealed test: $20 calls it wrong)`, '']);
+    else if (prim.test === 'holm' && holm.k) k.push([`p ${fmtP(holm.min_adjusted_p).startsWith('<') ? '' : '= '}${fmtP(holm.min_adjusted_p)}`, `smallest Holm-adjusted p across ${holm.k} questions (sealed test)`, '']);
+    else if (joint.k) k.push([`p ${fmtP(joint.p_value).startsWith('<') ? '' : '= '}${fmtP(joint.p_value)}`, `joint test across all ${joint.k} questions (assumes independent questions)`, '']);
     k.push([misses.length, 'single questions confirmed as misses', 'people']);
     if (l.controls) k.push([`${l.controls_ai_right} / ${l.controls}`, 'controls the AI got right', '']);
     const kpis = h('div', { class: 'kpis' }, k.map(([v, t, c]) => h('div', { class: 'kpi ' + c }, h('b', {}, v), h('span', {}, t))));
     kpis.style.setProperty('--n', k.length);
     const method = err.k ? h('p', { class: 'method' },
       `The raw average gap is ${err.naive_mae_pp} points, but with ${w.n} answers per question, sampling noise alone would produce about ${err.noise_mae_pp}. `,
-      sum.per_question_mde_pp ? `One question on its own can only confirm a gap of about ${Math.round(sum.per_question_mde_pp)} points or more; the joint test detects an average gap of about ${Math.round(sum.all_questions_mde_pp)}. ` : '',
-      'Single-question misses use exact binomial tests with false-discovery control at q = 0.10. ',
+      sum.per_question_mde_pp ? `One question on its own can only confirm a gap of about ${Math.round(sum.per_question_mde_pp)} points or more, so “no clear miss” is not proof the AI was right. ` : '',
+      { betting: `Sealed test: testing by betting, checked after every answer. A single question counts as a miss only if its own bet reaches $${bet.per_question_threshold || 20} (the $20 bar times the number of questions). `,
+        holm: 'Sealed test: exact binomial per question with Holm correction at 5%, valid however the questions correlate. ',
+        joint: 'Single-question misses use exact binomial tests with false-discovery control at q = 0.10; the joint test assumes the questions are independent, which answers from the same people are not. ' }[prim.test] || '',
       sum.not_sure && sum.not_sure.k ? `Pre-specified check: across ${sum.not_sure.k} questions with a “Not sure” option, people chose it ${sum.not_sure.mean_gap_pp} points ${sum.not_sure.mean_gap_pp >= 0 ? 'more' : 'less'} often than the AI predicted (sign test p ${fmtP(sum.not_sure.sign_test_p).startsWith('<') ? '' : '= '}${fmtP(sum.not_sure.sign_test_p)}).` : '') : null;
     return h('section', {},
       h('div', { class: 'res-head' },

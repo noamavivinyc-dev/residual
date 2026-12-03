@@ -327,5 +327,101 @@ class QuestionValidationTests(unittest.TestCase):
         self.assertEqual(out[0]['headline'], 'A')
 
 
+class DependenceRobustTests(unittest.TestCase):
+    """Same people answer every question, so tests must survive correlated answers (scripts/room_validation.py)."""
+
+    def test_holm_rejects_step_down_and_adjusts(self):
+        rejected, adj = stats.holm({'a': 0.001, 'b': 0.02, 'c': 0.04, 'd': 0.30})
+        self.assertEqual(rejected, {'a'}, 'b fails its step: 0.02 > 0.05 / 3')
+        self.assertAlmostEqual(adj['a'], 0.004)
+        self.assertAlmostEqual(adj['b'], 0.06)
+        self.assertAlmostEqual(adj['c'], 0.08)
+        self.assertAlmostEqual(adj['d'], 0.30)
+        self.assertEqual(stats.holm({'a': 0.2})[0], set())
+
+    def _results(self, shares, n=30, forecast=0.4):
+        return {f'Q{i}': {'id': f'Q{i}', 'n': n, 'human_share': s, 'ai_share': forecast, 'verdict': 'right',
+                          'gap_pp': (s - forecast) * 100, 'ai_spread_pp': 2,
+                          'p_value': stats.binom_p_two_sided(round(s * n), n, forecast)}
+                for i, s in enumerate(shares)}
+
+    def test_single_question_bar_is_k_times_twenty(self):
+        res = self._results([0.4, 0.4, 0.4, 0.4, 0.4, 0.8])
+        bet = stats.wave_betting(res)
+        self.assertEqual(bet['per_question_threshold'], 120)
+        self.assertGreater(bet['per_question']['Q5'], 120)
+        self.assertEqual(bet['misses'], ['Q5'])
+        mild = stats.wave_betting(self._results([0.4] * 5 + [0.7]))
+        self.assertGreater(mild['per_question']['Q5'], 20, 'would have been called a miss under the old $20 bar')
+        self.assertEqual(mild['misses'], [], 'but $20 is not enough evidence when six questions are watched')
+
+    def test_summary_reports_the_sealed_primary(self):
+        res = self._results([0.4] * 5 + [0.8])
+        for test in ('betting', 'holm', 'joint'):
+            prim = stats.wave_summary(res, primary=test)['primary']
+            self.assertEqual(prim['test'], test)
+            self.assertTrue(prim['rejected'])
+        self.assertTrue(stats.wave_summary(res)['joint']['assumes_independent_questions'])
+
+    def test_apply_misses_never_calls_a_nonrejection_a_miss(self):
+        res = self._results([0.4] * 5 + [0.8])
+        stats.apply_misses(res, {'Q5'})
+        self.assertEqual(res['Q5']['verdict'], 'confidently_wrong')
+        self.assertTrue(all(res[f'Q{i}']['verdict'] == 'right' for i in range(5)))
+
+
+class PlanAmendmentTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.dir.name) / 'w.sqlite3')
+        for p in (mock.patch.object(pipeline, 'SEALED_DIR', Path(self.dir.name) / 'sealed'),
+                  mock.patch.object(pipeline, 'ROOT', Path(self.dir.name)),
+                  mock.patch.object(pipeline, 'model', side_effect=fake_model),
+                  mock.patch.object(pipeline, 'gather_news', return_value=[])):
+            p.start()
+        self.s = pipeline.create(self.store)
+        pipeline.prepare(self.store, self.s)
+        pipeline.ensure_wave(self.store, self.s, 1)
+
+    def tearDown(self):
+        mock.patch.stopall()
+        self.dir.cleanup()
+
+    def test_new_plans_name_a_valid_primary(self):
+        self.assertEqual(pipeline.primary_test_for(self.s, 1), 'holm')
+        self.assertEqual(pipeline.analysis_spec({'kind': 'room'})['primary_test'], 'betting')
+
+    def test_amendment_keeps_the_original_and_changes_the_rule(self):
+        plan = next(x for x in self.s['seals'] if x['label'] == 'plan_w1')
+        plan.pop('primary_test')  # a plan sealed before the field existed
+        original = (Path(self.dir.name) / plan['file']).read_text()
+        self.assertEqual(pipeline.primary_test_for(self.s, 1), 'joint')
+        rec = pipeline.amend_plan(self.store, self.s, 1, 'Joint chi-square assumes independent questions.')
+        self.assertEqual(rec['label'], 'plan_w1_a1')
+        self.assertTrue(pipeline.verify_seal(rec))
+        self.assertTrue(pipeline.verify_seal(plan), 'the original plan is untouched')
+        self.assertEqual((Path(self.dir.name) / plan['file']).read_text(), original)
+        body = json.loads((Path(self.dir.name) / rec['file']).read_text())
+        self.assertEqual(body['amends']['sha256'], plan['sha256'])
+        self.assertEqual(pipeline.primary_test_for(self.s, 1), 'holm')
+        with self.assertRaises(ValueError):
+            pipeline.amend_plan(self.store, self.s, 1, '   ')
+
+    def test_no_amendment_after_answers(self):
+        pipeline.rehearse(self.store, self.s, 1, n=20)
+        self.assertEqual(self.s['waves'][0]['summary']['primary']['test'], 'holm')
+        with self.assertRaises(ValueError):
+            pipeline.amend_plan(self.store, self.s, 1, 'too late')
+
+    def test_replan_keeps_the_old_sealed_file(self):
+        plan = next(x for x in self.s['seals'] if x['label'] == 'plan_w1')
+        pipeline.replan(self.store, self.s, 1)
+        kept = self.s['superseded'][-1]['seals'][0]
+        self.assertEqual(kept['sha256'], plan['sha256'])
+        self.assertTrue(pipeline.verify_seal(kept), 'the superseded plan still verifies from its moved file')
+        new = next(x for x in self.s['seals'] if x['label'] == 'plan_w1')
+        self.assertTrue(pipeline.verify_seal(new))
+
+
 if __name__ == '__main__':
     unittest.main()
