@@ -45,22 +45,22 @@ def pin(left, top, width, height=None):
 
 cover = f'''<section id="cover" data-transition="fade">
 {embed({"mode": "word", "text": "Legwork", "box": {"x": 128, "y": 140, "w": 1040, "h": 280}, "n": 2600})}
-<h1 class="pin display rise d1" style="{pin(128, 500, 1040)}">An AI reporter<br>that goes and asks.</h1>
-<p class="pin lead rise d2" style="{pin(128, 740, 960)}">It reads the local news, finds a story nobody asked students about, writes down a guess, then goes and asks them.</p>
+<h1 class="pin display rise d1" style="{pin(128, 500, 1040)}">A map. A question.<br>A conversation.</h1>
+<p class="pin lead rise d2" style="{pin(128, 740, 960)}">Turn a place and a question into a real conversation. Powered by Flashpoint.</p>
 {qr(1312, 140, 480, 'The room’s QR code goes here once its survey is live.')}
-<p class="pin qr-h rise d4" style="{pin(1312, 660, 480)}">Scan now. You’re the last round of reporting.</p>
-<p class="pin small rise d5" style="{pin(1312, 800, 480)}">Three questions, under a minute.<br>No names.</p>
+<p class="pin qr-h rise d4" style="{pin(1312, 660, 480)}">Scan now. Help shape the next question.</p>
+<p class="pin small rise d5" style="{pin(1312, 800, 480)}">Four short questions.<br>Anonymous. Voluntary. Real.</p>
 <aside>{H.escape(script.notes("cover"), quote=False)}</aside>
 </section>
 '''
 
 cols = [128 + round(i * 342.4) for i in range(5)]
 steps = [
-    ('Reads', 'Every local story this month. Last night: 18 from 13 outlets.'),
-    ('Picks', 'The one where nobody asked the people it affects.'),
-    ('Guesses', 'Writes down what it expects them to say, then locks it.'),
-    ('Asks', 'Tests its questions on simulated people, then asks real ones.'),
-    ('Writes', 'The story, from what people said. Every quote checked.'),
+    ('Choose', 'Two places on an interactive world map.'),
+    ('Ask', 'Your prompt becomes a shared questionnaire.'),
+    ('Share', 'A real Flashpoint survey, reached by QR.'),
+    ('Compare', 'Actual responses, grouped by town connection.'),
+    ('Learn', 'Use the answers to decide what to ask next.'),
 ]
 step_html = []
 for i, (h, p) in enumerate(steps):
@@ -69,9 +69,9 @@ for i, (h, p) in enumerate(steps):
     step_html.append(f'<p class="pin small rise d{min(i + 1, 5)}" style="{pin(cols[i], 680, 294)}">{p}</p>')
 how = f'''<section id="how" data-transition="fade">
 {embed({"mode": "pipe", "x0": 0, "x1": 1920, "y": 590, "spread": 60, "nodes": [c + 8 for c in cols], "blueAt": 3, "k": 900, "n": 1300})}
-<h2 class="pin head rise" style="{pin(128, 128, 1560)}">Local news rarely has time to ask the people a story is about. Legwork does the asking.</h2>
+<h2 class="pin head rise" style="{pin(128, 128, 1560)}">What if asking people were the easy part?</h2>
 {chr(10).join(step_html)}
-<p class="pin note rise d5" style="{pin(128, 880, 1200)}">Gray is everything before anyone answers. Blue is real people’s answers.</p>
+<p class="pin note rise d5" style="{pin(128, 880, 1200)}">Choose a place. Ask a better question. Hear from people.</p>
 <aside>{H.escape(script.notes("how"), quote=False)}</aside>
 </section>
 '''
@@ -81,28 +81,26 @@ bars = [{"x": c - 54, "y": 360, "w": 108, "h": 480} for c in centers]
 labels = ['A lot', 'Some', 'Little or none', 'Not sure']
 bar_html = '\n'.join(f'<p class="pin bar-l" style="{pin(c - 110, 862, 220)}">{l}</p>' for c, l in zip(centers, labels))
 guess = f'''<section id="guess" data-transition="fade">
-{embed({"mode": "bars", "bars": bars, "step": 6, "per": 144, "dx": 950, "dgap": 88, "dy": 232, "ans": [0, 1, 0, 2, 1, 0, 3, 1, 2, 0], "guess": [.08, .22, .52, .18], "fly": 1.0, "loop": 9, "n": 1800})}
-<p class="pin small" style="{pin(128, 128, 700)}">Last night: Hampshire College is closing.</p>
-<h2 class="pin display rise" style="{pin(128, 196, 700)}">Its guess was off by 40 points.</h2>
-<p class="pin lead rise d1" style="{pin(128, 460, 690)}">Before asking, it wrote down that 3 in 10 students would feel the closure. In a test run, 7 of 10 simulated students said they would.</p>
-<p class="pin lead rise d2" style="{pin(128, 650, 690)}">So it asked the same ten a follow-up: 5 of 10 named harder scheduling.</p>
-<p class="pin note rise d3" style="{pin(128, 800, 690)}">Simulated answers test the questions. The story is filed only from real ones.</p>
-<p class="pin note" style="{pin(909, 128, 860)}">Each cluster is one simulated student. Dashed boxes are its locked guess.</p>
-{bar_html}
+{embed({"mode": "field", "blue": .3, "ramp": 6000, "n": 1200})}
+<p class="pin small" style="{pin(128, 128, 950)}">THE LIVE CLASS SURVEY</p>
+<h2 class="pin display rise" style="{pin(128, 240, 1100)}">Amherst.<br>Belchertown.<br>Your perspective.</h2>
+<p class="pin lead rise d2" style="{pin(128, 730, 1060)}">Which everyday local problem should come first?<br>One questionnaire. Real answers.</p>
+{qr(1370, 240, 420, 'Live survey')}
+<p class="pin small" style="{pin(1370, 710, 420)}">Tell us your town connection.<br>Both and neither are valid answers.</p>
 <aside>{H.escape(script.notes("guess"), quote=False)}</aside>
 </section>
 '''
 
 close = f'''<section id="close" data-transition="fade">
 {embed({"mode": "field", "blue": .4, "ramp": 9000, "n": 1600})}
-<h2 class="pin display rise" style="{pin(128, 160, 1150)}">A reporter that goes and asks, on every story.</h2>
-<p class="pin stat-n rise d1" style="{pin(128, 540, 280)}">18</p>
-<p class="pin stat-l rise d1" style="{pin(128, 650, 280)}">local stories read</p>
-<p class="pin stat-n rise d2" style="{pin(448, 540, 280)}">2</p>
-<p class="pin stat-l rise d2" style="{pin(448, 650, 280)}">rounds of questions</p>
-<p class="pin stat-n rise d3" style="{pin(768, 540, 340)}">$2.70</p>
-<p class="pin stat-l rise d3" style="{pin(768, 650, 340)}">to report the story</p>
-<p class="pin lead rise d4" style="{pin(128, 800, 1200)}">Every quote is checked word for word against the answer it came from.</p>
+<h2 class="pin display rise" style="{pin(128, 160, 1150)}">The next question comes from the answers.</h2>
+<p class="pin stat-n rise d1" style="{pin(128, 540, 280)}">2</p>
+<p class="pin stat-l rise d1" style="{pin(128, 650, 280)}">places</p>
+<p class="pin stat-n rise d2" style="{pin(448, 540, 280)}">1</p>
+<p class="pin stat-l rise d2" style="{pin(448, 650, 280)}">shared questionnaire</p>
+<p class="pin stat-n rise d3" style="{pin(768, 540, 340)}">Real</p>
+<p class="pin stat-l rise d3" style="{pin(768, 650, 340)}">people’s answers</p>
+<p class="pin lead rise d4" style="{pin(128, 800, 1200)}">Legwork. An AI that goes and asks.</p>
 {qr(1392, 160, 400, 'Room QR code')}
 <p class="pin qr-h rise d4" style="{pin(1392, 600, 400)}">Still time to answer.</p>
 <aside>{H.escape(script.notes("close"), quote=False)}</aside>
@@ -119,7 +117,7 @@ idx['order'] = list(slides)
 idx['sections'] = {
     's1': {'description': 'What Legwork is, and the room scans in to answer.', 'start': 'cover'},
     's2': {'description': 'How it works, in five steps.', 'start': 'how'},
-    's3': {'description': 'Last night’s run: its locked guess was off by 40 points.', 'start': 'guess'},
+    's3': {'description': 'The live Amherst and Belchertown class survey.', 'start': 'guess'},
     's4': {'description': 'What it cost, and the close.', 'start': 'close'},
 }
 idx['faces'] = {'geist': idx['faces']['geist']}

@@ -1,0 +1,4 @@
+Map geography: Natural Earth, public domain, via world-atlas (ISC). https://github.com/topojson/world-atlas
+Cities: GeoNames cities15000, CC BY 4.0. https://www.geonames.org/ https://creativecommons.org/licenses/by/4.0/
+D3 (ISC): https://github.com/d3/d3/blob/main/LICENSE
+TopoJSON client (ISC): https://github.com/topojson/topojson-client/blob/master/LICENSE

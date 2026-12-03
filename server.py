@@ -14,6 +14,7 @@ from rehearsal import perform as perform_rehearsal
 import missions
 from residual import pipeline as residual, fieldwork
 import legwork
+import atlas
 
 ROOT = Path(__file__).parent
 STATIC_FILES = ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css',
@@ -247,6 +248,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed_host(): return self.reply({'error':'Localhost access only'},403)
         path=urllib.parse.urlparse(self.path).path
+        if path=='/api/atlas':
+            load_env()
+            return self.reply({'defaults':{'city_ids':atlas.DEFAULT_CITIES,'prompt':atlas.DEFAULT_PROMPT},
+                'wallet':wallet_headroom(),'busy':atlas.RUN_LOCK.locked(),
+                'studies':[atlas.public(r['body']) for r in STORE.records('atlas')]})
+        if path.startswith('/api/atlas/'):
+            sid=path.split('/')[3]
+            s=STORE.get('atlas',sid)
+            return self.reply({**atlas.public(s),'busy':atlas.RUN_LOCK.locked(),'wallet':wallet_headroom()} if s else {'error':'Study not found'},200 if s else 404)
         if legwork_get(self,path): return
         if residual_get(self,path): return
         if path=='/missing-edition': return self.reply((ROOT/'static/mission.html').read_bytes(),kind='text/html')
@@ -295,6 +305,21 @@ class Handler(BaseHTTPRequestHandler):
             d=json.loads(self.rfile.read(n),parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Non-finite JSON value')))
             if not isinstance(d,dict): raise ValueError('Expected a JSON object.')
             load_env();path=self.path
+            if path=='/api/atlas':
+                if d.get('approve') is not True:raise ValueError('Approve creating and publishing the real public survey first.')
+                if not configuration()['live'] or not configuration()['flashpoint']:raise ValueError('Anthropic and Flashpoint must be configured.')
+                with LOCK:
+                    s=atlas.create(STORE,d.get('city_ids'),d.get('prompt'),d.get('limit_usdc',2.4),d.get('request_id'))
+                    if s['status']=='queued':atlas.start(STORE,s['id'])
+                return self.reply(atlas.public(s),202)
+            if path.startswith('/api/atlas/'):
+                parts=path.strip('/').split('/')
+                if len(parts)!=4 or parts[3] not in ('read','resume'):raise ValueError('Unknown research action.')
+                if d.get('approve') is not True:raise ValueError('Approve the paid Flashpoint action first.')
+                s=atlas.get(STORE,parts[2])
+                if parts[3]=='resume' and s['status']!='needs_attention':raise ValueError('This study is not waiting to resume.')
+                atlas.start(STORE,s['id'],'read' if parts[3]=='read' else 'launch')
+                return self.reply({'id':s['id']},202)
             if legwork_post(self,path,d): return
             if residual_post(self,path,d): return
             if path=='/api/connections': return self.reply(check_connections())

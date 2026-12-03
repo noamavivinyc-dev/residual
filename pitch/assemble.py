@@ -64,6 +64,18 @@ page = page.replace(slot, f'<script type="application/json" id="data">{blob}</sc
 for name in ('stage.js', 'stage.css', 'qr.js'):
     shutil.copy2(REPO / 'static' / name, pub / name)
 
+# Real class survey: publish only safe study metadata and aggregates, never raw answers or receipts.
+class_study = json.load(urllib.request.urlopen('http://127.0.0.1:8877/api/atlas/a9828d8b45f5'))
+class_study = {k:v for k,v in class_study.items() if k not in ('wallet','busy','provider_reply')}
+assert class_study.get('public_url','').startswith('https://flashpointopinions.com/')
+blob = json.dumps(class_study,ensure_ascii=False).replace('<','\\u003c')
+demo_page = (pub / 'demo.html').read_text().replace('<script src="/qr.js"></script>', '<script type="application/json" id="atlas-study">'+blob+'</script>\n<script src="/qr.js"></script>')
+(pub / 'demo.html').write_text(demo_page)
+shutil.copytree(REPO / 'static/assets/maps',pub / 'assets/maps',dirs_exist_ok=True)
+# The old phone landing URL now opens the class survey directly.
+survey=class_study['public_url']
+(pub / 'scan.html').write_text('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Legwork class survey</title><link rel="stylesheet" href="/scan.css"></head><body><main><h1>What should come first?</h1><p>Amherst and Belchertown. Four short questions, anonymous and voluntary.</p><p><a href="'+survey+'">Open the live survey</a></p><p>Independent student prototype, not an official town survey.</p></main></body></html>')
+
 cfg = json.loads((OUT / 'vercel.json').read_text())
 cfg['rewrites'] = [{'source': '/research', 'destination': '/research.html'},
                    {'source': '/scan', 'destination': '/scan.html'},

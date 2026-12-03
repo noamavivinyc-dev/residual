@@ -1,59 +1,102 @@
-# Legwork: the 3-minute pitch
+# Legwork: the live class pitch
 
-Slides: https://residual-research.vercel.app/ (arrow keys; N shows these notes). Demo: http://127.0.0.1:8877/ (run the server first). The QR code opens https://residual-research.vercel.app/scan, which opens the room survey.
+Slides: https://residual-research.vercel.app/ | Local app: http://127.0.0.1:8877/#0 | Live survey: https://flashpointopinions.com/8b3ff66a-3aa1-4b2f-b127-b961bf92f59a
 
-## Slide 1: Cover (0:00 to 0:20)
+## Slide 1: Three things (0:00-0:30)
 
-“Legwork is an AI reporter that goes and asks. Scan this now. It’s three questions, under a minute, no names. By the end of these three minutes, your answers are part of the story.”
+Today, I want to show you three things. A map of the world. A question worth asking. And a way to hear what people actually think.
 
-*Leave the QR code up while people scan. Advance after about 20 seconds.*
+A map. A question. A conversation. Three parts of one product. We call it Legwork.
 
-## Slide 2: How it works (0:20 to 0:45)
+Scan this now. Four short questions, anonymous. Your answers are part of the demonstration.
 
-“Local news rarely has time to ask the people a story is about. Legwork reads every local story and picks the one where nobody asked the people it affects. Before it asks anyone, it writes down what it expects them to say and locks that guess. It tests its questions on simulated people, then asks real ones, and writes the story only from what real people said.”
+[Pause between the three items. Let the room notice the rhythm. Keep the QR visible. Then go to slide 2.]
 
-*Switch to the demo window (http://127.0.0.1:8877/). Press F for full screen. It is a chat with Legwork: each message is already typed in the box at the bottom, and each step is one click on the send arrow.*
+## Slide 2: The problem (0:30-0:50)
 
-## Live demo (0:45 to 2:30)
+A town meeting hears from the people who can make it to the meeting. I wanted to build something that could ask more people.
 
-**Send the assignment.** “This is Legwork. The assignment is typed in: cover Amherst, find the story nobody asked students about. This replays last night’s run, step by step. It read 18 local stories from 13 outlets and picked Hampshire College closing. None of the coverage quoted a single student.” *Click send.*
+Legwork turns a place and a research question into a real survey through Flashpoint. Today: Amherst and Belchertown. Which everyday local problem should come first?
 
-**Lock the guess.** “Before asking anyone, it writes down what it expects and locks it with a hash: about half of students would say the closure has little or no effect on them.” *Click send.*
+[Switch to the localhost app. The live class survey is already created. Do not create it again.]
 
-**Test on simulated students.** “It tests its questions on ten simulated students, for a dollar sixty. It guessed 52 percent would shrug it off. Two in ten did. Off by forty points.” *Click send.*
+## Live demo (0:50-2:35)
 
-**Call them back.** “So it calls the same ten back to ask why. Five of ten named harder scheduling.” *Click send.*
+### Choose the places
 
-**Write the draft.** “Here’s the draft. It says up front that every answer so far is simulated.” *Click send. Let the headline type in.*
+Here is the world. I can search for two places or select them on the map. For today, Amherst and Belchertown are already selected.
 
-**Ask the room.** “Simulated people only test the questions. The story gets filed from real people, and that’s you. Scan now: three questions, no names.” *Click send. Give the room about 30 seconds; the timer under the code counts up.*
+[Point to the city fields. They should be preselected. Do not press Play demo during the live portion.]
 
-**File from the room’s answers.** “Now it reads what this room said and rewrites the story from it.” *Click the blue send arrow, then Yes, file it (one read, about $0.50). Press it once. Legwork’s work log shows each step as the server does it, usually 20 to 40 seconds; keep talking.*
+### Give it a real question
 
-**Filed.** “Filed from real answers in this room. Highlighted is what changed when real people answered, and the blue quotes are you, checked word for word.” *Read one real quote out loud, then switch back to the slides and go to slide 4.*
+Here is the research prompt: what everyday local problem should these towns address first, and what practical change would help? I can replace that with my own question.
 
-## Slide 4: Close (2:30 to 3:00)
+[Point to the editable Research prompt. Keep the prepared prompt.]
 
-“Eighteen local stories read, two rounds of questions, two dollars and seventy cents to report it. Every quote is checked word for word against the answer it came from. A reporter that goes and asks, on every story.”
+### Show the questionnaire
 
-*Leave this up for questions. The QR code still works.*
+Legwork turns that prompt into a questionnaire and builds it in Flashpoint. I prepared this one before coming up. Here are the actual questions.
 
-## Slide 3: Backup, only if the demo fails (in place of the demo)
+[Scroll to the live survey card and expand View the exact survey questions. Show the questions briefly.]
 
-“Before it asked anyone, it locked a guess: most students wouldn’t feel Hampshire closing. Ten simulated students said the opposite, seven in ten. Off by forty points. So it asked a follow-up, and the reason was scheduling. Simulated answers only test the questions. The story gets filed from real ones, which is you.”
+### Ask the room
 
-*Skip this slide when the live demo works.*
+One shared survey, one QR code. People tell us which town they live, work, or study in. Both and neither are valid answers. That keeps the comparison honest.
 
-## Likely questions
+[Show the QR. Classmates answer on their phones. Allow a short pause.]
 
-- **Aren’t the simulated students fake?** Yes, and they’re labeled that way everywhere. They only sharpen the questions, so real people answer three good ones. The filed story leads with real answers.
-- **Isn’t the room a biased sample?** Yes. The story says so, and reports counts, not percentages of a population.
-- **What stops it inventing quotes?** Code, not the prompt: a quote has to match a stored answer word for word, or it’s dropped.
-- **What did it cost?** $2.70 to report the story, $2.00 to build and publish the room survey, and about $0.50 for each read of the room’s answers.
-- **What’s next?** A beat that keeps going: each story ends with the next question it wants to ask, and a newsroom could run the same loop on its own reader list instead of a room.
+### Read the answers
 
-## If something breaks
+Now I will ask Flashpoint for the completed responses. This is a real API request.
 
-- Filing fails (for example, fewer than three people answered): the reason shows above the message box. Go to slide 3, then slide 4.
-- The demo won’t load: present slides 1 to 4 in order, with slide 3 as the demo.
-- Flashpoint is slow: keep talking. The work log shows each step as it happens, and the story rewrites itself when it’s done.
+[Click Read real answers, then approve once. Keep talking while it runs, usually tens of seconds. Never fill in answers yourself.]
+
+### While it runs
+
+The earlier reporting workflow tested an answer-driven follow-up with simulated respondents. This part asks real people. The map preview is illustrative; this live survey is not. A classroom is a small, self-selected group, so I report who answered, not what an entire town believes.
+
+[Explain the distinction once. Do not open the illustrative preview while showing live results.]
+
+### Show the result
+
+Here are the responses that actually came back. The groups come from what people selected, not where I guessed they lived.
+
+[Only say this after a successful read. Read one actual count. If empty, say: No completed answers yet. The survey is live, and I can read it again once people finish. If one town has no answers, say so.]
+
+## Slide 4: Close (2:35-3:10)
+
+What excites me is what comes after the first survey: the next question comes from the answers.
+
+The map makes the question local. Flashpoint makes it possible to ask. And the people tell us what matters.
+
+Legwork. An AI that goes and asks.
+
+[Switch to slide 4. Pause before the final sentence. Leave the QR visible.]
+
+## Slide 3: Backup (Use only if needed)
+
+The survey is already live on Flashpoint. You can answer it from this QR code. If the API read is slow, the responses are still stored, and we can retrieve them afterwards.
+
+[Use this slide if localhost or the live read fails. Do not invent counts or imply the preview is real.]
+
+## Questions
+
+**What is real?** The public class survey, its Flashpoint survey ID and live URL, and the human responses retrieved from it. The map preview uses labeled illustrative values. The earlier reporting example uses provider-run synthetic respondents.
+
+**What does Flashpoint do?** It builds, validates, hosts, and publishes the survey, collects responses, and returns stored answers through MCP. Legwork supplies the research objective and questionnaire and groups the returned answers.
+
+**Does selecting a city recruit people there?** No. The QR reaches people who choose to answer. They self-report their town connection. Paid geographic recruitment is a separate capability and was not purchased.
+
+**What happens next?** The existing reporter workflow demonstrates answer-driven follow-up. Connecting that directly to this new live two-town research flow is the next integration step.
+
+**Can any prompt work?** The live form accepts your research prompt and creates a short questionnaire. Calls are bounded and saved, and new launches and reads require approval.
+
+**What does this cost?** The first live class survey used $1.50 in reserved Flashpoint API authorizations to build and publish. A response read is normally about $0.50; model costs are additional.
+
+## Fallbacks
+
+No completed responses: say exactly that. Leave the QR up and move to the close.
+No Belchertown responses: show Amherst counts and say there is no second-town sample yet.
+A slow or failed API call: show the live link and use slide 3. Do not keep retrying paid reads.
+The illustrative preview is a separate demonstration; never describe its prepared figures as class responses.

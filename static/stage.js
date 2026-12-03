@@ -576,6 +576,7 @@
   $('#new').addEventListener('click', () => { if (A && !busy) go(0, false); });
   $('#full').addEventListener('click', toggleFull);
   addEventListener('keydown', e => {
+    if (done === 0 && e.target.closest && e.target.closest('#world-demo')) return;
     if (!A || $('#approve').open || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key, onControl = e.target.closest && e.target.closest('button, a, summary');
     if (k === 'ArrowRight' || k === 'PageDown' || ((k === 'Enter' || k === ' ') && !onControl)) { e.preventDefault(); forward(); }
@@ -610,6 +611,8 @@
     } catch (e) { return halt('The demo could not be loaded.', e.message, VIEW ? null : '/assignments', 'See all assignments'); }
     if (!A.draft) return halt('This assignment is still reporting.', 'The demo opens once the draft is written.', '/legwork/' + ID + '/story', 'Watch it report');
     document.title = 'Legwork — ' + (story().headline || place());
+    if (window.LegworkWorld) window.LegworkWorld.init(() => act(0));
+    if (window.LegworkAtlas) window.LegworkAtlas.init(VIEW);
     const m = /^#(\d)$/.exec(location.hash);
     go(m ? Number(m[1]) : 0, false);
   }
