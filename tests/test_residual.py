@@ -423,5 +423,96 @@ class PlanAmendmentTests(unittest.TestCase):
         self.assertTrue(pipeline.verify_seal(new))
 
 
+def receipt(obj):
+    """A Flashpoint reply as the MCP client returns it."""
+    return {'content': [{'type': 'text', 'text': json.dumps(obj)}], 'isError': False}
+
+
+class InviteTests(unittest.TestCase):
+    """The email round: consent required, addresses go to Flashpoint once and are never stored here."""
+    ADDRESSES = ['B.Person@Example.org', 'a.person@example.org', ' c@example.edu ', 'a.person@example.org']
+
+    def setUp(self):
+        from decimal import Decimal
+        from residual import fieldwork
+        self.fw = fieldwork
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.dir.name) / 'w.sqlite3')
+        self.calls = []
+        self.replies = []
+
+        async def fake_call(args, tool, timeout):
+            self.calls.append((tool, args))
+            return self.replies.pop(0)
+        for p in (mock.patch.object(pipeline, 'SEALED_DIR', Path(self.dir.name) / 'sealed'),
+                  mock.patch.object(pipeline, 'ROOT', Path(self.dir.name)),
+                  mock.patch.object(pipeline, 'model', side_effect=fake_model),
+                  mock.patch.object(pipeline, 'gather_news', return_value=[]),
+                  mock.patch.object(fieldwork, 'reserved', return_value=Decimal('0')),
+                  mock.patch('flashpoint.call', side_effect=fake_call)):
+            p.start()
+        self.s = pipeline.create(self.store, population=pipeline.INVITED_POPULATION, kind='invited')
+        pipeline.prepare(self.store, self.s)
+        pipeline.ensure_wave(self.store, self.s, 1)
+        fieldwork.wave_state(self.s, 1).update(survey_id='sv1', conversation_id='c1',
+                                               public_url='https://flashpointopinions.com/' + '0' * 36)
+
+    def tearDown(self):
+        mock.patch.stopall()
+        self.dir.cleanup()
+
+    def test_email_study_claims_only_the_people_invited(self):
+        spec = pipeline.analysis_spec(self.s)
+        self.assertEqual(spec['primary_test'], 'holm')
+        self.assertTrue(spec['weighting'].startswith('none'))
+        self.assertEqual(pipeline.estimate_phrase(self.s), 'people taking this survey')
+        with self.assertRaises(ValueError):
+            pipeline.create(self.store, kind='panel')
+
+    def test_refuses_without_consent_or_on_other_studies(self):
+        with self.assertRaisesRegex(ValueError, 'agreed'):
+            self.fw.step(self.store, self.s, 'invite', 1, {'emails': self.ADDRESSES})
+        main = pipeline.create(self.store)
+        pipeline.prepare(self.store, main)
+        with self.assertRaisesRegex(ValueError, 'email study'):
+            self.fw.step(self.store, main, 'invite', 1, {'emails': self.ADDRESSES, 'consent': True})
+        with self.assertRaises(ValueError) as e:
+            self.fw.step(self.store, self.s, 'invite', 1, {'emails': ['ok@example.org', 'not-an-address'], 'consent': True})
+        self.assertNotIn('not-an-address', str(e.exception), 'errors never echo what was typed')
+        self.assertEqual(self.calls, [], 'nothing reached Flashpoint')
+
+    def test_sends_once_and_stores_no_address(self):
+        self.replies = [receipt({'status': 'needs_confirmation',
+                                 'message': 'I will email a.person@example.org, b.person@example.org and c@example.edu.'}),
+                        receipt({'sent': 3, 'status': 'sent'})]
+        self.fw.step(self.store, self.s, 'invite', 1, {'emails': self.ADDRESSES, 'consent': True})
+        tool, args = self.calls[0]
+        self.assertEqual(tool, 'tool_survey')
+        for a in ('a.person@example.org', 'b.person@example.org', 'c@example.edu'):
+            self.assertIn(a, args['brief'])
+        self.assertIn('flashpointopinions.com/', args['brief'])
+        self.assertIn('not personalized', args['brief'])
+        inv = self.fw.wave_state(self.s, 1)['invite']
+        self.assertEqual((inv['count'], inv['state']), (3, 'awaiting_confirm'))
+
+        self.fw.step(self.store, self.s, 'invite', 1, {'confirm': True})
+        self.assertEqual(self.calls[1][1]['brief'], 'confirm')
+        self.assertEqual(self.fw.wave_state(self.s, 1)['invite']['state'], 'sent')
+
+        saved = json.dumps(self.store.get('residual', self.s['id']))
+        self.assertNotIn('@example', saved, 'no address in the saved study, receipts or log')
+
+        # the same people in another order: cached, not emailed again
+        self.fw.step(self.store, self.s, 'invite', 1, {'emails': list(reversed(self.ADDRESSES)), 'consent': True})
+        self.assertEqual(len(self.calls), 2)
+        with self.assertRaisesRegex(ValueError, 'nobody is emailed twice'):
+            self.fw.step(self.store, self.s, 'invite', 1, {'emails': ['d@example.org'], 'consent': True})
+
+    def test_needs_a_published_link_first(self):
+        self.fw.wave_state(self.s, 1).pop('public_url')
+        with self.assertRaisesRegex(ValueError, 'public_url'):
+            self.fw.step(self.store, self.s, 'invite', 1, {'emails': self.ADDRESSES, 'consent': True})
+
+
 if __name__ == '__main__':
     unittest.main()

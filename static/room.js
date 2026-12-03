@@ -13,6 +13,12 @@
     return e;
   }
   const pct = v => v == null ? '—' : Math.round(v) + '%';
+  function qr(url) {
+    if (!window.QR || !/^https:\/\//.test(url)) return null;
+    const box = h('div', { class: 'qr', role: 'img', 'aria-label': 'QR code for ' + url });
+    try { box.innerHTML = window.QR.svg(url); } catch (e) { return null; }
+    return box;
+  }
 
   async function refresh() {
     const r = await fetch('/api/residual/' + id);
@@ -42,7 +48,10 @@
       stage.replaceChildren(h('div', { class: 'slide' },
         h('p', { class: 'eyebrow' }, 'Residual · built on Flashpoint'),
         h('h1', {}, 'Before you walked in, an AI ', h('em', {}, 'sealed'), ' its prediction of this room.'),
-        cur.url ? h('div', {}, h('p', { class: 'line' }, `Answer ${cur.questions} questions — about ${Math.ceil(cur.minutes || 2)} minutes, anonymous:`), h('div', { class: 'url' }, cur.url)) : h('p', { class: 'line' }, 'Room link appears here once published.'),
+        cur.url ? h('div', { class: 'join' }, qr(cur.url),
+          h('div', {}, h('p', { class: 'line' }, `Scan to answer ${cur.questions} questions — about ${Math.ceil(cur.minutes || 2)} minutes, anonymous.`),
+            h('div', { class: 'url' }, cur.url)))
+          : h('p', { class: 'line' }, 'Room link appears here once published.'),
         cur.seal ? h('p', { class: 'hash' }, `SHA-256 ${cur.seal.sha256} · sealed ${new Date(cur.seal.sealed_at).toLocaleString()}`) : null,
         h('p', { class: 'n' }, `${cur.n} answers so far`)));
       return;
@@ -63,7 +72,8 @@
             h('span', {}, `What $1 bet against the sealed AI, across all ${bet.k} questions, became. If the AI were right, it would reach $20 less than 1 time in 20, however often we check.`)) : null,
           err.k ? h('div', {}, h('b', {}, err.debiased_rmse_pp + ' pts'), h('span', {}, 'How far the sealed AI was from this room, with chance removed')) : null,
           cva.k ? h('div', {}, h('b', {}, cva.ai_error_pp + ' vs ' + cva.crowd_error_pp),
-            h('span', {}, 'Points off when guessing this room: the AI vs. you. ' + (cva.ai_error_pp < cva.crowd_error_pp ? 'The AI read you better than you read each other.' : 'You read each other better than the AI did.'))) : null),
+            h('span', {}, 'Points off when guessing this room: the AI vs. you. ' + (Math.abs(cva.ai_error_pp - cva.crowd_error_pp) < 5 ? 'About even: too close to call.'
+              : cva.ai_error_pp < cva.crowd_error_pp ? `The AI was closer on ${cva.k - cva.crowd_wins} of ${cva.k} questions.` : `You were closer on ${cva.crowd_wins} of ${cva.k} questions.`))) : null),
         rs.length && !(bet.k && bet.overall >= bet.threshold) && sum.per_question_mde_pp
           ? h('p', { class: 'line' }, `Not proof the AI is right: with this many answers, one question can only catch a gap of about ${Math.round(sum.per_question_mde_pp)} points.`) : null,
         h('p', { class: 'line' }, 'Flashpoint is how an agent asks.')));

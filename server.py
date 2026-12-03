@@ -16,7 +16,7 @@ from residual import pipeline as residual, fieldwork
 
 ROOT = Path(__file__).parent
 STATIC_FILES = ('/app.js','/brief.js','/study.js','/style.css','/mission.js','/mission.css','/edition.css',
-                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js')
+                '/residual.js','/residual.css','/eagle.js','/eagle.css','/room.js','/room.css','/charts.js','/qr.js')
 
 def wallet_headroom():
     """Local spending cap and what is left under it (no secrets)."""
@@ -69,8 +69,8 @@ def residual_post(handler,path,d):
     if path=='/api/residual':
         if not configuration()['live']:raise ValueError('Connect the Anthropic key first; forecasts need the model.')
         s=residual.create(STORE,d.get('objective') or residual.DEFAULT_OBJECTIVE,
-                          d.get('population') or (residual.ROOM_POPULATION if d.get('kind')=='room' else residual.DEFAULT_POPULATION),
-                          'room' if d.get('kind')=='room' else 'main')
+                          d.get('population') or {'room':residual.ROOM_POPULATION,'invited':residual.INVITED_POPULATION}.get(d.get('kind'),residual.DEFAULT_POPULATION),
+                          d.get('kind') if d.get('kind') in residual.KINDS else 'main')
         census=d.get('census') is True and d.get('approve') is True
         if census and not configuration()['flashpoint']:raise ValueError('Connect the Flashpoint wallet to fetch Census context.')
         residual.run_background(STORE,s['id'],'census_prepare' if census else 'prepare')

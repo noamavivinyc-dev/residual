@@ -257,7 +257,7 @@
       const w = who(x);
       return h('a', { class: 'scard', href: '/s/' + x.id },
         h('div', { class: 'row' },
-          h('span', { class: 'tag kind' }, x.kind === 'room' ? 'Room study' : 'Main study'),
+          h('span', { class: 'tag kind' }, { room: 'Room study', invited: 'Email study' }[x.kind] || 'Main study'),
           x.rehearsal ? h('span', { class: 'tag rehearsal' }, 'Rehearsal') : x.answers ? h('span', { class: 'tag real' }, 'Real answers') : null,
           x.sealed ? h('span', { class: 'tag good' }, icon(I.check), 'Sealed') : null),
         h('h3', {}, x.kind === 'room' ? 'What this room knows that AI doesn’t' : `What ${w.text} know that AI doesn’t`),

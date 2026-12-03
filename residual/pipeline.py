@@ -18,6 +18,10 @@ RUN_LOCK = threading.Lock()
 DEFAULT_OBJECTIVE = ('Find what Massachusetts adults privately believe, experience and know that AI gets wrong, '
                      'so The Berkshire Eagle can publish what no AI could have written and turn readers into its sources.')
 DEFAULT_POPULATION = 'Adults (18+) living in Massachusetts'
+INVITED_POPULATION = 'People who agreed to take this survey when the team asked them, and were emailed the link'
+# main: a defined population reached through paid recruitment; room: the people present, through a public link;
+# invited: people who agreed to be emailed the link. Room and invited are convenience samples and claim nothing wider.
+KINDS = ('main', 'room', 'invited')
 ROOM_POPULATION = ('The people in the room at the Flashpoint AI x Amherst hackathon closing ceremony, December 3, 2026: '
                    'mostly Amherst College students who built AI projects, plus organizers, Flashpoint staff and judges')
 
@@ -25,14 +29,17 @@ ZONES = ['private_vs_perceived', 'this_month', 'local_particulars', 'homogenized
 NORM_OPTIONS = [{'code': 'A', 'label': 'Agree'}, {'code': 'D', 'label': 'Disagree'}, {'code': 'N', 'label': 'Not sure'}]
 SOURCES = {'human': 'Real people, recruited through Flashpoint',
            'room': 'Real people in the room, through a Flashpoint link',
+           'invited': 'Real people who agreed to take the survey, emailed the link through Flashpoint',
            'rehearsal': 'REHEARSAL: simulated answers drawn from the AI forecast. Not people.'}
-SHORT = {'human': 'real people', 'room': 'people in the room', 'rehearsal': 'rehearsal (simulated, not people)'}
+SHORT = {'human': 'real people', 'room': 'people in the room', 'invited': 'people who agreed to be emailed', 'rehearsal': 'rehearsal (simulated, not people)'}
 
 
 def estimate_phrase(s):
     """How the 'out of 100 …' perceived-norm question names the population."""
     if s.get('kind') == 'room':
         return 'people in this room'
+    if s.get('kind') == 'invited':
+        return 'people taking this survey'
     pop = s['population']
     m = re.match(r'^adults \(18\+\) living in (.+)$', pop, re.I)
     return 'adults living in ' + m.group(1) if m else pop[0].lower() + pop[1:]
@@ -83,6 +90,8 @@ def create(store, objective=DEFAULT_OBJECTIVE, population=DEFAULT_POPULATION, ki
         raise ValueError('Describe the objective in 20–1200 characters.')
     if not isinstance(population, str) or not 5 <= len(population.strip()) <= 400:
         raise ValueError('Describe the population in 5–400 characters.')
+    if kind not in KINDS:
+        raise ValueError('Unknown study type.')
     sid = uuid.uuid4().hex[:12]
     s = {'id': sid, 'kind': kind, 'objective': objective.strip(), 'population': population.strip(),
          'created_at': now(), 'updated_at': now(), 'status': 'idle', 'stage': 'created', 'events': [],
@@ -436,6 +445,8 @@ def analysis_spec(s):
                       'AI under-predicts the "Not sure" share (Pew Research Center, 2026); mean gap and sign test'],
         'assumptions': 'respondents answer independently of one another; answers from one person may correlate freely',
         'weighting': ('none: a convenience sample of the people present; results describe this room only' if room else
+                      'none: a convenience sample of the people who agreed to be emailed; results describe them only'
+                      if s.get('kind') == 'invited' else
                       'report unweighted and raked to ACS age x gender x education margins for the population; Kish effective n'),
         'validation': 'scripts/room_validation.py (false-alarm rates under within-person correlation)',
     }
