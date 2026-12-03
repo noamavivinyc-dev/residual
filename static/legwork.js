@@ -248,7 +248,7 @@
       h('p', { class: 'muted' }, step === 'build' ? 'Three questions, about 40 seconds: the question it got most wrong, a follow-up, and why. Through a public Flashpoint link.' :
         step === 'publish' ? 'Built, not yet live. Publishing creates the public link for the QR code.' :
         'Live. People scan, answer, and the story is refiled from what they said.'),
-      room.public_url ? h('div', { class: 'lw-qr-small' }, qr(room.public_url), h('a', { href: room.public_url, target: '_blank', rel: 'noopener noreferrer', class: 'lw-url' }, room.public_url.replace('https://', ''))) : null,
+      room.public_url && flashpointUrl(room.public_url) ? h('div', { class: 'lw-qr-small' }, qr(room.public_url), h('a', { href: room.public_url, target: '_blank', rel: 'noopener noreferrer', class: 'lw-url' }, room.public_url.replace('https://', ''))) : null,
       room.publish_reply && !room.public_url ? h('p', { class: 'lw-reply' }, room.publish_reply) : null,
       h('div', { class: 'lw-actions' },
         step === 'build' ? btn('Build the room survey', () => roomStep('build')) : null,
@@ -308,8 +308,11 @@
       h('details', { class: 'lw-log' }, h('summary', null, 'Event log'), h('ol', null, (a.events || []).slice().reverse().map(e => h('li', null, h('span', { class: 'mono muted' }, when(e.at)), ' ', e.message)))));
   }
 
+  function flashpointUrl(url) {
+    try { const u = new URL(url); return u.protocol === 'https:' && /(^|\.)flashpointopinions\.com$/.test(u.hostname) && !u.username && !u.port; } catch (e) { return false; }
+  }
   function qr(url) {
-    if (!window.QR || !/^https:\/\//.test(url)) return null;
+    if (!window.QR || !flashpointUrl(url)) return null;
     const box = h('div', { class: 'lw-qr', role: 'img', 'aria-label': 'QR code for ' + url });
     try { box.innerHTML = window.QR.svg(url); } catch (e) { return null; }
     return box;

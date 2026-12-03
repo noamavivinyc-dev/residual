@@ -71,6 +71,30 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def flashpoint_link(url):
+    """The public survey link, only if it is https on flashpointopinions.com. Anything else is dropped."""
+    if not isinstance(url, str):
+        return None
+    u = urlparse(url.strip())
+    host = (u.hostname or '').lower()
+    ok = u.scheme == 'https' and (host == 'flashpointopinions.com' or host.endswith('.flashpointopinions.com')) \
+        and not u.username and not u.password and u.port in (None, 443)
+    return url.strip() if ok else None
+
+
+# Survey text is written by the model from untrusted news, then sent inside a brief to Flashpoint's
+# agentic survey tool. Refuse anything that reads like an instruction or carries a link or address.
+SUSPECT = re.compile(r'https?://|www\.|[\w.+-]+@[\w-]+\.\w|\b(ignore|disregard|override)\b.{0,30}\b(instruction|previous|above|rules?)\b'
+                     r'|\bsystem prompt\b|\b(publish|recruit|purchase|buy|invite|e-?mail)\b.{0,30}\b(survey|sample|respondents?|panel|now|this)\b', re.I)
+
+
+def safe(text, limit):
+    text = re.sub(r'\s+', ' ', str(text or '')).strip()
+    if not text or len(text) > limit or SUSPECT.search(text) or any(c in text for c in '{}<>`'):
+        raise ValueError('The reporter wrote survey text that could be read as an instruction or link. Nothing was sent.')
+    return text
+
+
 # ---------- records ----------
 
 def create(store, rehearsal=False, limit_usdc=None):
@@ -180,6 +204,8 @@ def build_survey(store, a, key, questionnaire, synthetic, phase='report'):
         fields = {**fields, **receipt_fields(receipt)}
     if not isinstance(fields.get('survey_id'), str) or not UUID.fullmatch(fields['survey_id']):
         raise ValueError('Flashpoint did not return a survey ID. Its reply is saved.')
+    if re.search(r'\b(published|live|active|launched)\b', str(fields.get('status') or ''), re.I) and 'unpublished' not in str(fields.get('status')).lower():
+        raise ValueError('Flashpoint reports the survey as live after a build-only call. Stopped; check it in Flashpoint.')
     return {'survey_id': fields['survey_id'], 'conversation_id': fields.get('conversation_id')}
 
 
@@ -380,14 +406,14 @@ def scan():
 # ---------- the loop ----------
 
 def options_map(opts):
-    return {str(i + 1): str(o).strip()[:120] for i, o in enumerate(opts)}
+    return {str(i + 1): safe(o, 130) for i, o in enumerate(opts)}
 
 
 def questionnaire(title, intro, closed, open_text, prefix='Q'):
-    qs = [{'label': f'{prefix}{i + 1}', 'text': q['text'], 'type': 'single', 'options': options_map(q['options'])}
+    qs = [{'label': f'{prefix}{i + 1}', 'text': safe(q['text'], 260), 'type': 'single', 'options': options_map(q['options'])}
           for i, q in enumerate(closed)]
-    qs.append({'label': f'{prefix}{len(closed) + 1}', 'text': open_text, 'type': 'open'})
-    return {'title': title[:120], 'introduction': intro[:600], 'questions': qs}
+    qs.append({'label': f'{prefix}{len(closed) + 1}', 'text': safe(open_text, 300), 'type': 'open'})
+    return {'title': safe(title[:120], 120), 'introduction': safe(intro, 600), 'questions': qs}
 
 
 def check_closed(items, lo, hi):
@@ -677,10 +703,10 @@ def room_step(store, aid, action, params=None):
                 receipt = paid(store, a, key, {'survey_id': room['survey_id'], 'conversation_id': room.get('conversation_id'), 'brief': brief}, phase='room')
                 from study import receipt_fields, receipt_text
                 f = receipt_fields(receipt)
-                url = f.get('public_url') or f.get('survey_url')
+                url = flashpoint_link(f.get('public_url')) or flashpoint_link(f.get('survey_url'))
                 if not url:
                     m = re.search(r'https://(?:[\w-]+\.)?flashpointopinions\.com/[0-9a-fA-F-]{36}', receipt_text(receipt))
-                    url = m.group(0) if m else None
+                    url = flashpoint_link(m.group(0)) if m else None
                 room['public_url'] = url or room.get('public_url')
                 room['publish_reply'] = receipt_text(receipt)[:1500]
             save(store, a, 'Room survey is live' if room.get('public_url') else 'Flashpoint has not given a public link yet; read its reply')
